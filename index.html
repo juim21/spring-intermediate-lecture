@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>🚀 스프링 실전 중급 (MVC · JPA · 트랜잭션)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0d9488;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+      --deep: #ea580c;
+      --deep-soft: #fff7ed;
+      --deep-border: #fed7aa;
+      --warn-bg: #fef2f2;
+      --warn-border: #fecaca;
+      --code-bg: #1e293b;
+      --code-header: #0f172a;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #f1f5f9;
+      --inline-code-text: #be185d;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --font-size: 16px;
+      --header-h: 56px;
+      --sidebar-w: 290px;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #263248;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-border: rgba(45, 212, 191, 0.35);
+      --deep: #fb923c;
+      --deep-soft: rgba(251, 146, 60, 0.12);
+      --deep-border: rgba(251, 146, 60, 0.35);
+      --warn-bg: rgba(239, 68, 68, 0.12);
+      --warn-border: rgba(248, 113, 113, 0.35);
+      --code-bg: #0f172a;
+      --code-header: #020617;
+      --code-text: #e2e8f0;
+      --inline-code-bg: #1e293b;
+      --inline-code-text: #f472b6;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: var(--font-size); line-height: 1.75; word-break: keep-all; overflow-x: hidden;
+    }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 10px; z-index: 250; gap: 6px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .gnb-home {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 10px;
+      text-decoration: none; color: var(--text); font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .gnb-home:hover { background: var(--surface-2); }
+    .gnb-nav { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
+    .gnb-item { position: relative; }
+    .gnb-trigger {
+      appearance: none; border: 0; background: transparent; color: var(--text);
+      font-size: 13.5px; font-weight: 700; padding: 7px 9px; border-radius: 9px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .gnb-trigger:hover, .gnb-item.open > .gnb-trigger { background: var(--surface-2); }
+    .gnb-trigger.current { color: var(--accent); background: var(--accent-soft); }
+    .gnb-caret { font-size: 9px; opacity: 0.7; transition: transform 0.2s; }
+    .gnb-item.open .gnb-caret { transform: rotate(180deg); }
+    .gnb-dropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; min-width: 215px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 6px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18); opacity: 0; visibility: hidden;
+      transform: translateY(-6px); transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s; z-index: 300;
+    }
+    .gnb-dropdown::before { content: ""; position: absolute; top: -10px; left: 0; right: 0; height: 10px; }
+    @media (hover: hover) and (pointer: fine) {
+      .gnb-item:hover > .gnb-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
+      .gnb-item:hover .gnb-caret { transform: rotate(180deg); }
+    }
+    .gnb-item.open > .gnb-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
+    .gnb-sublink {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px;
+      border-radius: 10px; text-decoration: none; color: var(--text); font-size: 13.5px; font-weight: 600;
+    }
+    .gnb-sublink:hover { background: var(--surface-2); }
+    .gnb-sublink.active-course { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .gnb-sublink.disabled { color: var(--text-muted); opacity: 0.7; cursor: pointer; }
+    .gnb-subdesc { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+    .gnb-pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); flex-shrink: 0; }
+    .gnb-pill.live { background: var(--accent-soft); color: var(--accent); }
+    .topbar-sep { display: none; width: 1px; height: 18px; background: var(--border); margin: 0 6px; }
+    .topbar-title { display: none; font-size: 13.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      min-width: 34px; height: 34px; padding: 0 7px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn:hover { background: var(--surface-2); }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: #0f172a; color: #f8fafc; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 500; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 540px) {
+      .gnb-home-label { display: none; }
+      .gnb-emoji { display: none; }
+      .menu-label { display: none; }
+    }
+    @media (min-width: 780px) {
+      .topbar-sep { display: inline-block; }
+      .topbar-title { display: block; }
+    }
+
+    .progress-bar {
+      position: fixed; top: var(--header-h); left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #0d9488, #06b6d4); z-index: 101; transition: width 0.08s linear;
+    }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 190;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: min(86vw, var(--sidebar-w));
+      background: var(--surface); border-right: 1px solid var(--border); z-index: 200;
+      display: flex; flex-direction: column; transform: translateX(-100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); padding-bottom: env(safe-area-inset-bottom);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .brand { font-weight: 800; font-size: 16px; color: var(--accent); }
+    .progress-summary { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .sidebar-footer { padding: 10px 10px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .course-nav-btn {
+      display: flex; flex-direction: column; gap: 1px; padding: 8px 9px; border-radius: 10px;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #059669;
+      text-decoration: none; font-size: 12px; font-weight: 700; cursor: pointer; text-align: left;
+    }
+    [data-theme="dark"] .course-nav-btn { color: #34d399; }
+    .course-nav-btn.next { text-align: right; background: var(--surface-2); border-color: var(--border); color: var(--text-muted); opacity: 0.85; }
+    .course-nav-btn .cn-dir { font-size: 10px; font-weight: 600; opacity: 0.8; }
+    .course-nav-btn .cn-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .search-box { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .search-input {
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 14px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-results { margin-top: 8px; max-height: 220px; overflow-y: auto; display: none; }
+    .search-results.has-results { display: block; }
+    .search-hit {
+      display: block; width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 4px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 13px; cursor: pointer;
+    }
+    .search-hit small { display: block; color: var(--text-muted); margin-top: 2px; }
+
+    .toc-list { flex: 1; overflow-y: auto; padding: 10px; -webkit-overflow-scrolling: touch; }
+    .toc-item {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 10px; margin-bottom: 4px;
+      border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text);
+      text-align: left; font-size: 14px; cursor: pointer;
+    }
+    .toc-item:hover { background: var(--surface-2); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--accent-border); font-weight: 700; color: var(--accent); }
+    .toc-badge {
+      flex-shrink: 0; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+      background: var(--surface-2); color: var(--text-muted); min-width: 38px; text-align: center;
+    }
+    .toc-item.active .toc-badge { background: var(--accent); color: #fff; }
+    .toc-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toc-check { font-size: 13px; color: var(--accent); }
+
+    .main { padding: calc(var(--header-h) + 16px) 14px calc(48px + env(safe-area-inset-bottom)); max-width: 820px; margin: 0 auto; }
+    .chapter { display: none; }
+    .chapter.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .section-pills { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 12px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .section-pills::-webkit-scrollbar { display: none; }
+    .pill {
+      flex-shrink: 0; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); text-decoration: none; white-space: nowrap;
+    }
+    .pill-deep { background: var(--deep-soft); border-color: var(--deep-border); color: var(--deep); }
+
+    .prose { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px 18px; box-shadow: var(--shadow); }
+    .prose h1 { font-size: 1.55em; line-height: 1.3; margin: 0 0 16px; letter-spacing: -0.02em; }
+    .prose h2 { font-size: 1.25em; line-height: 1.35; margin: 32px 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--border); scroll-margin-top: calc(var(--header-h) + 16px); }
+    .prose h2.deep-dive-heading { background: var(--deep-soft); border: 1px solid var(--deep-border); border-left: 5px solid var(--deep); color: var(--deep); padding: 12px 14px; border-radius: 12px; margin-top: 38px; }
+    .prose h3 { font-size: 1.07em; margin: 22px 0 10px; }
+    .prose h4 { font-size: 0.98em; margin: 16px 0 8px; color: var(--text-muted); }
+    .prose p { margin: 0 0 14px; }
+    .prose ul, .prose ol { margin: 0 0 16px; padding-left: 22px; }
+    .prose li { margin-bottom: 6px; }
+    .prose hr { border: 0; border-top: 1px solid var(--border); margin: 26px 0; }
+    .prose a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .prose code {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace; font-size: 0.86em;
+      background: var(--inline-code-bg); color: var(--inline-code-text); padding: 2px 6px; border-radius: 6px; word-break: break-word;
+    }
+
+    .callout { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent-border); border-left: 4px solid var(--accent); font-size: 0.95em; }
+    .callout-warn { background: var(--warn-bg); border-color: var(--warn-border); border-left-color: #ef4444; }
+
+    .code-block { margin: 16px 0; border-radius: 12px; overflow: hidden; background: var(--code-bg); border: 1px solid rgba(148, 163, 184, 0.2); }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--code-header); color: #94a3b8; font-size: 12px; font-weight: 600; }
+    .copy-btn { appearance: none; border: 1px solid rgba(148, 163, 184, 0.3); background: transparent; color: #cbd5e1; font-size: 11.5px; padding: 3px 9px; border-radius: 6px; cursor: pointer; }
+    .copy-btn.copied { border-color: #34d399; color: #34d399; }
+    .code-block pre { margin: 0; padding: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; line-height: 1.55; font-size: 13.5px; }
+    .code-block pre code { background: transparent; color: var(--code-text); padding: 0; font-size: inherit; word-break: normal; white-space: pre; }
+    .tok-keyword { color: #c084fc; font-weight: 600; }
+    .tok-annotation { color: #fbbf24; }
+    .tok-string { color: #86efac; }
+    .tok-comment { color: #64748b; font-style: italic; }
+    .tok-number { color: #38bdf8; }
+
+    .table-wrap { margin: 16px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9em; min-width: 480px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+
+    .mermaid-card { margin: 18px 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+    .mermaid-label { font-size: 12px; font-weight: 700; color: var(--text-muted); padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .mermaid-scroll { padding: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; text-align: center; }
+    .mermaid { display: inline-block; min-width: 280px; font-size: 13px; white-space: pre-wrap; color: var(--text-muted); }
+    .mermaid svg { max-width: none !important; height: auto; }
+
+    details.quiz-answer { margin: 14px 0; border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; }
+    details.quiz-answer summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; display: flex; align-items: center; gap: 6px; }
+    details.quiz-answer summary::before { content: "▶"; font-size: 11px; transition: transform 0.2s; }
+    details.quiz-answer[open] summary::before { transform: rotate(90deg); }
+    details.quiz-answer summary::-webkit-details-marker { display: none; }
+    details.quiz-answer[open] summary { margin-bottom: 10px; }
+
+    .complete-bar { margin: 18px 0 12px; text-align: center; }
+    .done-btn {
+      appearance: none; width: 100%; padding: 13px 18px; border-radius: 14px;
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .done-btn.completed { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .chapter-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .nav-btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 14px; padding: 13px 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+      box-shadow: var(--shadow); text-decoration: none;
+    }
+    .nav-btn.next { text-align: right; }
+    .nav-dir { font-size: 12px; color: var(--accent); font-weight: 700; }
+    .nav-title { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .fab-top {
+      position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom));
+      width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      font-size: 18px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 90;
+    }
+    .fab-top.show { opacity: 1; pointer-events: auto; }
+
+    @media (min-width: 1040px) {
+      .drawer-backdrop { display: none; }
+      .sidebar { transform: translateX(0); top: var(--header-h); z-index: 150; }
+      .menu-toggle { display: none; }
+      .topbar { left: 0; }
+      .progress-bar { left: var(--sidebar-w); }
+      .main { margin-left: var(--sidebar-w); max-width: none; padding: calc(var(--header-h) + 28px) 40px 64px; }
+      .chapter { max-width: 820px; margin: 0 auto; }
+      .prose { padding: 34px 36px; }
+      .close-drawer-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="icon-btn menu-toggle" onclick="openDrawer()" aria-label="목차 열기">☰<span class="menu-label"> 목차</span></button>
+      <a class="gnb-home" href="https://juim21.github.io/" title="메인 포털로 이동">🏠<span class="gnb-home-label"> DevStudy</span></a>
+      <ul class="gnb-nav">
+        <li class="gnb-item" data-dropdown>
+          <button type="button" class="gnb-trigger" onclick="toggleGnbMenu(this)"><span class="gnb-emoji">☕ </span>Java <span class="gnb-caret">▼</span></button>
+          <div class="gnb-dropdown">
+            <a class="gnb-sublink" href="https://juim21.github.io/java-oop-lecture/">
+              <div>기본편<span class="gnb-subdesc">클래스 · 메모리 · OOP · 다형성</span></div>
+              <span class="gnb-pill live">이동</span>
+            </a>
+            <a class="gnb-sublink disabled" href="#soon" onclick="showSoon('Java 중급편'); return false;">
+              <div>중급편<span class="gnb-subdesc">컬렉션 · 예외 · 제네릭 · 람다</span></div>
+              <span class="gnb-pill">준비 중</span>
+            </a>
+            <a class="gnb-sublink disabled" href="#soon" onclick="showSoon('Java 고급편'); return false;">
+              <div>고급편<span class="gnb-subdesc">멀티스레드 · 동시성 · I/O</span></div>
+              <span class="gnb-pill">준비 중</span>
+            </a>
+          </div>
+        </li>
+        <li class="gnb-item" data-dropdown>
+          <button type="button" class="gnb-trigger current" onclick="toggleGnbMenu(this)"><span class="gnb-emoji">🌱 </span>Spring <span class="gnb-caret">▼</span></button>
+          <div class="gnb-dropdown">
+            <a class="gnb-sublink" href="https://juim21.github.io/spring-core-lecture/">
+              <div>기본편<span class="gnb-subdesc">IoC/DI · 싱글톤 · 스캔 · 스코프</span></div>
+              <span class="gnb-pill live">이동</span>
+            </a>
+            <a class="gnb-sublink active-course" href="https://juim21.github.io/spring-intermediate-lecture/">
+              <div>중급편<span class="gnb-subdesc">Spring MVC · JPA · 트랜잭션</span></div>
+              <span class="gnb-pill live">현재</span>
+            </a>
+            <a class="gnb-sublink disabled" href="#soon" onclick="showSoon('Spring 고급편'); return false;">
+              <div>고급편<span class="gnb-subdesc">AOP · 캐시 · 성능 · 동시성</span></div>
+              <span class="gnb-pill">준비 중</span>
+            </a>
+          </div>
+        </li>
+      </ul>
+      <span class="topbar-sep"></span>
+      <div class="topbar-title" id="topbarTitle">🚀 스프링 실전 중급</div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" onclick="changeFont(-1)" aria-label="글자 작게">가-</button>
+      <button type="button" class="icon-btn" onclick="changeFont(1)" aria-label="글자 크게">가+</button>
+      <button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="테마 전환">🌙</button>
+    </div>
+  </header>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="drawer-backdrop" id="backdrop" onclick="closeDrawer()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div>
+        <div class="brand">🚀 스프링 실전 중급</div>
+        <div class="progress-summary" id="progressSummary">학습 완료: 0 / 12</div>
+      </div>
+      <button type="button" class="icon-btn close-drawer-btn" onclick="closeDrawer()" aria-label="닫기">✕</button>
+    </div>
+    <div class="search-box">
+      <input type="search" class="search-input" id="searchInput" placeholder="키워드 검색 (예: JPA, N+1, @Valid)" oninput="runSearch(this.value)" />
+      <div class="search-results" id="searchResults"></div>
+    </div>
+    <nav class="toc-list">
+      <button type="button" class="toc-item active" data-toc="intro" onclick="goChapter('intro'); closeDrawer();"><span class="toc-badge">🏠</span><span class="toc-text">강의 소개 &amp; 프로젝트 세팅</span><span class="toc-check" data-check="intro"></span></button><button type="button" class="toc-item" data-toc="ch01" onclick="goChapter('ch01'); closeDrawer();"><span class="toc-badge">1강</span><span class="toc-text">HTTP 웹 기본 지식</span><span class="toc-check" data-check="ch01"></span></button><button type="button" class="toc-item" data-toc="ch02" onclick="goChapter('ch02'); closeDrawer();"><span class="toc-badge">2강</span><span class="toc-text">서블릿과 DispatcherServlet</span><span class="toc-check" data-check="ch02"></span></button><button type="button" class="toc-item" data-toc="ch03" onclick="goChapter('ch03'); closeDrawer();"><span class="toc-badge">3강</span><span class="toc-text">REST API 설계와 DTO</span><span class="toc-check" data-check="ch03"></span></button><button type="button" class="toc-item" data-toc="ch04" onclick="goChapter('ch04'); closeDrawer();"><span class="toc-badge">4강</span><span class="toc-text">입력값 검증과 전역 예외 처리</span><span class="toc-check" data-check="ch04"></span></button><button type="button" class="toc-item" data-toc="ch05" onclick="goChapter('ch05'); closeDrawer();"><span class="toc-badge">5강</span><span class="toc-text">필터·인터셉터와 MDC 로깅</span><span class="toc-check" data-check="ch05"></span></button><button type="button" class="toc-item" data-toc="ch06" onclick="goChapter('ch06'); closeDrawer();"><span class="toc-badge">6강</span><span class="toc-text">JPA 시작과 영속성 컨텍스트</span><span class="toc-check" data-check="ch06"></span></button><button type="button" class="toc-item" data-toc="ch07" onclick="goChapter('ch07'); closeDrawer();"><span class="toc-badge">7강</span><span class="toc-text">Spring Data JPA와 연관관계</span><span class="toc-check" data-check="ch07"></span></button><button type="button" class="toc-item" data-toc="ch08" onclick="goChapter('ch08'); closeDrawer();"><span class="toc-badge">8강</span><span class="toc-text">@Transactional 완전 정복</span><span class="toc-check" data-check="ch08"></span></button><button type="button" class="toc-item" data-toc="ch09" onclick="goChapter('ch09'); closeDrawer();"><span class="toc-badge">9강</span><span class="toc-text">실전 테스트 전략</span><span class="toc-check" data-check="ch09"></span></button><button type="button" class="toc-item" data-toc="ch10" onclick="goChapter('ch10'); closeDrawer();"><span class="toc-badge">10강</span><span class="toc-text">인증·인가 기초 (세션 vs JWT)</span><span class="toc-check" data-check="ch10"></span></button><button type="button" class="toc-item" data-toc="ch11" onclick="goChapter('ch11'); closeDrawer();"><span class="toc-badge">부록</span><span class="toc-text">1차 프로젝트 가이드 &amp; 면접 Q&amp;A</span><span class="toc-check" data-check="ch11"></span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="course-nav-btn prev" href="https://juim21.github.io/spring-core-lecture/">
+        <span class="cn-dir">← 이전 코스</span>
+        <span class="cn-name">🌱 Spring 기본</span>
+      </a>
+      <a class="course-nav-btn next" href="#soon" onclick="showSoon('Spring 고급편'); return false;">
+        <span class="cn-dir">다음 코스 →</span>
+        <span class="cn-name">Spring 고급</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <article id="sec-intro" class="chapter active" data-chapter="intro" data-short="스프링 중급 소개"><div class="section-pills"><a href="#intro-h0" class="pill" onclick="scrollToId('intro-h0'); return false;">🎯 이 강의를 끝내면 할 수 있는 것</a><a href="#intro-h1" class="pill" onclick="scrollToId('intro-h1'); return false;">🗺️ 전체 커리큘럼 &amp; 학습 로드맵</a><a href="#intro-h2" class="pill" onclick="scrollToId('intro-h2'); return false;">🛠️ 중급 실습 프로젝트 (`beancafe-web`) 준비하기</a></div><div class="prose"><h1>🚀 스프링 실전 중급편 (HTTP · Spring MVC · JPA · 트랜잭션)</h1>
+<blockquote class="callout"><strong>스프링 핵심 원리 - 기본편</strong>에서 배운 DI·컨테이너·프록시 위에, 실제 서비스를 만들기 위해 꼭 필요한 <strong>웹 API(HTTP/Spring MVC), 검증·예외 처리, DB 저장(JPA), 트랜잭션, 테스트, 인증 기초</strong>를 한 번에 완성하는 실전 중급 강의입니다.</blockquote>
+<hr/>
+<h2 id="intro-h0">🎯 이 강의를 끝내면 할 수 있는 것</h2>
+<ol><li>콘솔/테스트에서만 돌던 <strong>BeanCafe</strong>를 브라우저와 앱에서 호출할 수 있는 <strong>진짜 REST API 서버(<code>beancafe-web</code>)</strong>로 완성합니다.</li><li>메모리 <code>HashMap</code> 대신 <strong>실제 관계형 DB(H2/MySQL)와 Spring Data JPA</strong>로 데이터를 안전하게 저장하고 조회합니다.</li><li>이 강의를 완주하자마자 곧바로 <strong>나만의 1차 백엔드 실전 프로젝트</strong>를 혼자 설계하고 구현할 수 있습니다!</li></ol>
+<hr/>
+<h2 id="intro-h1">🗺️ 전체 커리큘럼 &amp; 학습 로드맵</h2>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart TD
+    M1[&quot;1강. HTTP 웹 기본 지식&lt;br/&gt;(메서드·상태코드·JSON)&quot;] --&gt; M2[&quot;2강. 서블릿과 DispatcherServlet&lt;br/&gt;(Spring MVC 동작 흐름)&quot;]
+    M2 --&gt; M3[&quot;3강. REST API 설계 &amp; DTO&lt;br/&gt;(@RestController·record DTO)&quot;]
+    M3 --&gt; M4[&quot;4강. 검증과 전역 예외 처리&lt;br/&gt;(@Valid·@RestControllerAdvice)&quot;]
+    M4 --&gt; M5[&quot;5강. 필터·인터셉터와 MDC 로깅&lt;br/&gt;(공통 관심사 분리)&quot;]
+    M5 --&gt; M6[&quot;6강. JPA 시작과 영속성 컨텍스트&lt;br/&gt;(@Entity·Dirty Checking)&quot;]
+    M6 --&gt; M7[&quot;7강. Spring Data JPA &amp; 연관관계&lt;br/&gt;(LAZY·N+1·fetch join)&quot;]
+    M7 --&gt; M8[&quot;8강. @Transactional 완전 정복&lt;br/&gt;(ACID·프록시 함정 TOP 3)&quot;]
+    M8 --&gt; M9[&quot;9강. 실전 테스트 전략&lt;br/&gt;(Mockito·MockMvc·@DataJpaTest)&quot;]
+    M9 --&gt; M10[&quot;10강. 인증·인가 기초&lt;br/&gt;(세션 vs JWT·BCrypt)&quot;]
+    M10 --&gt; M11[&quot;부록. 1차 프로젝트 가이드 &amp; 면접 Q&amp;A&quot;]">flowchart TD
+    M1[&quot;1강. HTTP 웹 기본 지식&lt;br/&gt;(메서드·상태코드·JSON)&quot;] --&gt; M2[&quot;2강. 서블릿과 DispatcherServlet&lt;br/&gt;(Spring MVC 동작 흐름)&quot;]
+    M2 --&gt; M3[&quot;3강. REST API 설계 &amp; DTO&lt;br/&gt;(@RestController·record DTO)&quot;]
+    M3 --&gt; M4[&quot;4강. 검증과 전역 예외 처리&lt;br/&gt;(@Valid·@RestControllerAdvice)&quot;]
+    M4 --&gt; M5[&quot;5강. 필터·인터셉터와 MDC 로깅&lt;br/&gt;(공통 관심사 분리)&quot;]
+    M5 --&gt; M6[&quot;6강. JPA 시작과 영속성 컨텍스트&lt;br/&gt;(@Entity·Dirty Checking)&quot;]
+    M6 --&gt; M7[&quot;7강. Spring Data JPA &amp; 연관관계&lt;br/&gt;(LAZY·N+1·fetch join)&quot;]
+    M7 --&gt; M8[&quot;8강. @Transactional 완전 정복&lt;br/&gt;(ACID·프록시 함정 TOP 3)&quot;]
+    M8 --&gt; M9[&quot;9강. 실전 테스트 전략&lt;br/&gt;(Mockito·MockMvc·@DataJpaTest)&quot;]
+    M9 --&gt; M10[&quot;10강. 인증·인가 기초&lt;br/&gt;(세션 vs JWT·BCrypt)&quot;]
+    M10 --&gt; M11[&quot;부록. 1차 프로젝트 가이드 &amp; 면접 Q&amp;A&quot;]</div></div></div>
+<div class="table-wrap"><table><thead><tr><th>챕터</th><th>제목</th><th>핵심 입문 키워드</th><th>🔥 심화 (Deep Dive) 키워드</th></tr></thead><tbody><tr><td><strong>1강</strong></td><td><a href="#ch01" class="chapter-link" data-chapter="ch01">HTTP 웹 기본 지식</a></td><td>URI, GET/POST/PUT/PATCH/DELETE, 상태코드</td><td>멱등성(Idempotency), Stateless, CORS 기초</td></tr><tr><td><strong>2강</strong></td><td><a href="#ch02" class="chapter-link" data-chapter="ch02">서블릿과 DispatcherServlet</a></td><td>톰캣 멀티스레드, 프론트 컨트롤러 패턴</td><td><code>HandlerMapping</code>, <code>HandlerAdapter</code>, Jackson <code>HttpMessageConverter</code></td></tr><tr><td><strong>3강</strong></td><td><a href="#ch03" class="chapter-link" data-chapter="ch03">REST API 설계와 DTO</a></td><td><code>@RestController</code>, <code>@PathVariable</code>, <code>@RequestBody</code>, DTO</td><td>Entity 노출 금지 이유, REST 네이밍, Java <code>record</code></td></tr><tr><td><strong>4강</strong></td><td><a href="#ch04" class="chapter-link" data-chapter="ch04">검증과 전역 예외 처리</a></td><td><code>@Valid</code>, <code>@NotBlank</code>, <code>@RestControllerAdvice</code></td><td>커스텀 예외 계층 설계, 일관된 <code>ErrorResponse</code></td></tr><tr><td><strong>5강</strong></td><td><a href="#ch05" class="chapter-link" data-chapter="ch05">필터·인터셉터와 MDC 로깅</a></td><td><code>Filter</code>, <code>HandlerInterceptor</code>, <code>MDC</code> traceId</td><td>실행 순서 비교, <code>ArgumentResolver</code> 맛보기</td></tr><tr><td><strong>6강</strong></td><td><a href="#ch06" class="chapter-link" data-chapter="ch06">JPA 시작과 영속성 컨텍스트</a></td><td>ORM, H2 DB, <code>@Entity</code>, <code>@Id</code></td><td>1차 캐시, 쓰기 지연, 변경 감지(Dirty Checking)</td></tr><tr><td><strong>7강</strong></td><td><a href="#ch07" class="chapter-link" data-chapter="ch07">Spring Data JPA와 연관관계</a></td><td><code>JpaRepository</code>, 쿼리 메서드, <code>@ManyToOne(LAZY)</code></td><td>지연 로딩 프록시, <strong>N+1 문제</strong>와 <code>fetch join</code></td></tr><tr><td><strong>8강</strong></td><td><a href="#ch08" class="chapter-link" data-chapter="ch08"><code>@Transactional</code> 완전 정복</a></td><td>ACID, 원자성, 커밋/롤백, <code>readOnly = true</code></td><td>프록시 함정 TOP 3 (내부 호출·Checked 예외·<code>private</code>)</td></tr><tr><td><strong>9강</strong></td><td><a href="#ch09" class="chapter-link" data-chapter="ch09">실전 테스트 전략</a></td><td>단위 테스트, <code>MockMvc</code>, <code>@DataJpaTest</code></td><td>테스트 피라미드, <code>@Transactional</code> 롤백 주의점</td></tr><tr><td><strong>10강</strong></td><td><a href="#ch10" class="chapter-link" data-chapter="ch10">인증·인가 기초 (세션 vs JWT)</a></td><td>쿠키/세션 vs JWT, <code>BCrypt</code> 해시</td><td>Access/Refresh Token 전략, 보안 체크리스트</td></tr><tr><td><strong>부록</strong></td><td><a href="#ch11" class="chapter-link" data-chapter="ch11">1차 프로젝트 가이드 &amp; 면접 Q&amp;A</a></td><td>프로젝트 주제·ERD·API 설계 템플릿</td><td>실무 중급 백엔드 기술 면접 Q&amp;A 15선</td></tr></tbody></table></div>
+<hr/>
+<h2 id="intro-h2">🛠️ 중급 실습 프로젝트 (<code>beancafe-web</code>) 준비하기</h2>
+<p>Spring Initializr에서 새 프로젝트 <strong><code>beancafe-web</code></strong> (Java 21, Gradle - Groovy)을 만들고 아래 5개 종속성을 추가하세요!</p>
+<h3><code>build.gradle</code> 핵심 종속성</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Gradle</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code>dependencies {
+    implementation &#x27;org.springframework.boot:spring-boot-starter-web&#x27;        // 1~5강: Spring MVC, 톰캣, Jackson
+    implementation &#x27;org.springframework.boot:spring-boot-starter-validation&#x27; // 4강: @Valid 입력값 검증
+    implementation &#x27;org.springframework.boot:spring-boot-starter-data-jpa&#x27;   // 6~8강: JPA + Hibernate
+    runtimeOnly &#x27;com.h2database:h2&#x27;                                          // 6~9강: 설치 없는 인메모리 DB
+
+    compileOnly &#x27;org.projectlombok:lombok&#x27;
+    annotationProcessor &#x27;org.projectlombok:lombok&#x27;
+    testImplementation &#x27;org.springframework.boot:spring-boot-starter-test&#x27;
+}</code></pre></div>
+<h3><code>src/main/resources/application.yml</code> 초기 설정</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">YAML</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-annotation">spring</span>:
+  <span class="tok-annotation">datasource</span>:
+    <span class="tok-annotation">url</span>: <span class="tok-string">jdbc:h2:mem:beancafe;DB_CLOSE_DELAY=-1</span>
+    <span class="tok-annotation">driver-class-name</span>: <span class="tok-string">org.h2.Driver</span>
+    <span class="tok-annotation">username</span>: <span class="tok-string">sa</span>
+    <span class="tok-annotation">password</span>:
+  <span class="tok-annotation">h2</span>:
+    <span class="tok-annotation">console</span>:
+      <span class="tok-annotation">enabled</span>: <span class="tok-string">true   # http://localhost:8080/h2-console 로 DB 테이블 직접 확인!</span>
+  <span class="tok-annotation">jpa</span>:
+    <span class="tok-annotation">hibernate</span>:
+      <span class="tok-annotation">ddl-auto</span>: <span class="tok-string">create-drop  # 개발/학습용: 실행 시 테이블 자동 생성</span>
+    <span class="tok-annotation">show-sql</span>: <span class="tok-string">true           # 실행되는 SQL을 콘솔에 출력!</span>
+    <span class="tok-annotation">properties</span>:
+      <span class="tok-annotation">hibernate</span>:
+        <span class="tok-annotation">format_sql</span>: <span class="tok-string">true     # SQL을 보기 좋게 줄바꿈 출력</span></code></pre></div></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="intro" onclick="toggleDone('intro')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><div></div><button type="button" class="nav-btn next" onclick="goChapter('ch01')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">1강 HTTP 웹 기본 지식</span></button></div></article><article id="sec-ch01" class="chapter" data-chapter="ch01" data-short="1강. HTTP 기본"><div class="section-pills"><a href="#ch01-h0" class="pill" onclick="scrollToId('ch01-h0'); return false;">클라이언트 - 서버 구조와 HTTP 메시지</a><a href="#ch01-h1" class="pill" onclick="scrollToId('ch01-h1'); return false;">HTTP 메서드 5대장 (CRUD와 1:1 매칭!)</a><a href="#ch01-h2" class="pill" onclick="scrollToId('ch01-h2'); return false;">실무에서 매일 쓰는 HTTP 상태 코드 8개</a><a href="#ch01-h3" class="pill" onclick="scrollToId('ch01-h3'); return false;">🧪 직접 따라 치는 실습: 터미널에서 `curl`로 진짜 HTTP 메시지 훔쳐보기</a><a href="#ch01-h4" class="pill pill-deep" onclick="scrollToId('ch01-h4'); return false;">🔥 4. 심화 (Deep Dive): 멱등성(Idempotency)과 CORS 쉽게 이해하기</a><a href="#ch01-h5" class="pill" onclick="scrollToId('ch01-h5'); return false;">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>1강. HTTP 웹 기본 지식 (백엔드 필수 기초)</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 스프링 MVC로 API를 만들기 전에, 브라우저(앱)와 우리 스프링 서버가 대화하는 공용 언어인 <strong>HTTP의 핵심 규칙 3가지(메서드 · 상태 코드 · JSON)</strong>를 정확히 익힙니다!</blockquote>
+<hr/>
+<h2 id="ch01-h0">1. 클라이언트 - 서버 구조와 HTTP 메시지</h2>
+<h3>🍽️ 일상 비유: 레스토랑 주문서</h3>
+<ul><li><strong>클라이언트 (손님)</strong>: 브라우저, 아이폰 앱, 안드로이드 앱</li><li><strong>서버 (주방)</strong>: 우리가 만들 스프링 부트 서버</li><li><strong>HTTP 요청(Request)</strong>: 손님이 주방에 보내는 주문서 (<em>&quot;GET /api/menus — 메뉴판 보여주세요!&quot;</em>)</li><li><strong>HTTP 응답(Response)</strong>: 주방이 손님에게 내주는 결과 (<em>&quot;200 OK + JSON 메뉴 목록&quot;</em>)</li></ul>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="sequenceDiagram
+    participant C as 클라이언트 (브라우저/앱)
+    participant S as 스프링 부트 서버 (WAS)
+
+    C-&gt;&gt;S: HTTP 요청: POST /api/orders&lt;br/&gt;Body: {&quot;menuName&quot;:&quot;아메리카노&quot;, &quot;count&quot;:2}
+    S--&gt;&gt;C: HTTP 응답: 201 Created&lt;br/&gt;Body: {&quot;orderId&quot;:101, &quot;totalPrice&quot;:9000}">sequenceDiagram
+    participant C as 클라이언트 (브라우저/앱)
+    participant S as 스프링 부트 서버 (WAS)
+
+    C-&gt;&gt;S: HTTP 요청: POST /api/orders&lt;br/&gt;Body: {&quot;menuName&quot;:&quot;아메리카노&quot;, &quot;count&quot;:2}
+    S--&gt;&gt;C: HTTP 응답: 201 Created&lt;br/&gt;Body: {&quot;orderId&quot;:101, &quot;totalPrice&quot;:9000}</div></div></div>
+<hr/>
+<h2 id="ch01-h1">2. HTTP 메서드 5대장 (CRUD와 1:1 매칭!)</h2>
+<p>URI(주소)에는 <strong>행동(동사)</strong>이 아니라 <strong>자원(명사, 예: <code>/api/menus</code>)</strong>만 적고, <strong>&quot;뭘 할지(동사)&quot;는 HTTP 메서드로 표현</strong>하는 것이 REST API의 핵심입니다!</p>
+<div class="table-wrap"><table><thead><tr><th>HTTP 메서드</th><th>의미 (CRUD)</th><th>예시 URI</th><th>Body 사용?</th><th>비유</th></tr></thead><tbody><tr><td><strong><code>GET</code></strong></td><td>조회 (Read)</td><td><code>GET /api/menus/1</code></td><td>❌ (URL 쿼리 사용)</td><td>메뉴판 보기</td></tr><tr><td><strong><code>POST</code></strong></td><td>생성/처리 (Create)</td><td><code>POST /api/menus</code></td><td>✅ (JSON 전달)</td><td>새 메뉴 등록</td></tr><tr><td><strong><code>PUT</code></strong></td><td>전체 교체 (Replace)</td><td><code>PUT /api/menus/1</code></td><td>✅ (전체 필드)</td><td>메뉴 정보 통째로 덮어쓰기</td></tr><tr><td><strong><code>PATCH</code></strong></td><td>부분 수정 (Update)</td><td><code>PATCH /api/menus/1</code></td><td>✅ (바꿀 필드만)</td><td>메뉴 가격만 수정</td></tr><tr><td><strong><code>DELETE</code></strong></td><td>삭제 (Delete)</td><td><code>DELETE /api/menus/1</code></td><td>❌</td><td>메뉴 삭제</td></tr></tbody></table></div>
+<hr/>
+<h2 id="ch01-h2">3. 실무에서 매일 쓰는 HTTP 상태 코드 8개</h2>
+<p>응답 숫자의 <strong>첫 자리</strong>만 봐도 성공인지 누구 잘못인지 바로 압니다!</p>
+<div class="table-wrap"><table><thead><tr><th>대역</th><th>코드</th><th>이름</th><th>초보자용 한 줄 번역</th></tr></thead><tbody><tr><td><strong>2xx (성공)</strong></td><td><strong><code>200</code></strong></td><td>OK</td><td>요청 성공!</td></tr><tr><td></td><td><strong><code>201</code></strong></td><td>Created</td><td>새 리소스(회원·주문 등) 생성 성공!</td></tr><tr><td></td><td><strong><code>204</code></strong></td><td>No Content</td><td>성공했지만 돌려줄 본문 없음 (삭제 성공 등)</td></tr><tr><td><strong>4xx (클라이언트 잘못)</strong></td><td><strong><code>400</code></strong></td><td>Bad Request</td><td>입력값이 잘못됨 (예: 가격에 <code>-5000</code> 입력)</td></tr><tr><td></td><td><strong><code>401</code></strong></td><td>Unauthorized</td><td>로그인(인증)이 안 됨!</td></tr><tr><td></td><td><strong><code>403</code></strong></td><td>Forbidden</td><td>로그인은 했는데 권한(관리자 등)이 없음!</td></tr><tr><td></td><td><strong><code>404</code></strong></td><td>Not Found</td><td>요청한 메뉴/회원을 찾을 수 없음</td></tr><tr><td></td><td><strong><code>409</code></strong></td><td>Conflict</td><td>데이터 충돌 (예: 이미 가입된 이메일 중복)</td></tr><tr><td><strong>5xx (서버 잘못)</strong></td><td><strong><code>500</code></strong></td><td>Internal Server Error</td><td>우리 스프링 코드에서 버그/DB 장애 터짐! 💥</td></tr></tbody></table></div>
+<blockquote class="callout callout-warn">⚠️ <strong>초보자 실수 주의</strong>: 로그인 안 된 손님에게 <code>403</code>, 권한 없는 손님에게 <code>401</code>을 거꾸로 주는 실수가 매우 흔합니다!<br/>- <strong>401 = 누구세요? (인증 실패)</strong><br/>- <strong>403 = 누군진 아는데 여긴 못 들어와요! (인가/권한 실패)</strong></blockquote>
+<hr/>
+<h2 id="ch01-h3">🧪 직접 따라 치는 실습: 터미널에서 <code>curl</code>로 진짜 HTTP 메시지 훔쳐보기</h2>
+<p>서버를 띄우기 전에, 지금 바로 맥북/윈도우 터미널에서 아래 명령어로 실제 공개 테스트 API와 HTTP 요청·응답 원문을 눈으로 확인해 보세요!</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Terminal</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code># -i 옵션: 응답 헤더(상태 코드, Content-Type 등) + JSON 본문을 함께 출력!
+curl -i https://jsonplaceholder.typicode.com/todos/1</code></pre></div>
+<h3>👀 확인해 볼 포인트 3가지</h3>
+<ol><li>첫 줄 <strong><code>HTTP/2 200</code></strong>: 상태 코드 <code>200 OK</code></li><li>헤더 <strong><code>content-type: application/json; charset=utf-8</code></strong>: &quot;본문은 JSON 데이터야!&quot;</li><li>빈 줄 아래 <strong><code>{ &quot;id&quot;: 1, &quot;title&quot;: &quot;...&quot; }</code></strong>: 실제 응답 데이터(Body)</li></ol>
+<hr/>
+<h2 id="ch01-h4" class="deep-dive-heading">🔥 4. 심화 (Deep Dive): 멱등성(Idempotency)과 CORS 쉽게 이해하기</h2>
+<h3>4-1. 멱등성(Idempotency) — &quot;버튼을 10번 눌러도 결과가 똑같은가?&quot;</h3>
+<ul><li><strong>일상 비유</strong>: 엘리베이터 <strong>&#x27;닫힘&#x27; 버튼</strong>은 10번 눌러도 문이 1번만 닫힙니다(<strong>멱등 ✅</strong>). 반면 카페 <strong>&#x27;아메리카노 결제&#x27; 버튼</strong>을 10번 누르면 커피가 10잔 결제됩니다(<strong>멱등 ❌</strong>).</li><li><strong>HTTP 메서드별 멱등성</strong>:<ul><li><code>GET</code>, <code>PUT</code>, <code>DELETE</code>: <strong>멱등 ✅</strong> (네트워크 끊겨서 재전송해도 안전!)</li><li><code>POST</code>: <strong>멱등 ❌</strong> (결제·주문 API는 네트워크 타임아웃 시 자동 재시도하면 <strong>중복 결제</strong> 사고가 터짐! 실무에서는 이를 막기 위해 <code>Idempotency-Key</code>를 헤더로 받습니다.)</li></ul></li></ul>
+<h3>4-2. 프론트엔드와 협업할 때 100% 만나는 에러: <code>CORS</code></h3>
+<ul><li>프론트엔드(<code>http://localhost:3000</code>)에서 우리 스프링 서버(<code>http://localhost:8080</code>)로 API를 호출하면 브라우저가 빨간 에러(<strong>CORS Error</strong>)로 막습니다!</li><li><strong>이유</strong>: 보안상 브라우저는 출처(프로토콜 + 도메인 + 포트)가 다른 서버의 응답을 기본 차단합니다(SOP 정책).</li><li><strong>해결</strong>: 스프링 서버에서 <em>&quot;3000번 포트 프론트엔드 요청은 내가 허락한 거야!&quot;</em>라고 응답 헤더(<code>Access-Control-Allow-Origin</code>)를 내려주면 해결됩니다 (<code>WebMvcConfigurer.addCorsMappings</code>).</li></ul>
+<hr/>
+<h2 id="ch01-h5">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li>URI에는 자원(명사), HTTP 메서드(<code>GET/POST/PUT/PATCH/DELETE</code>)에는 행동을 담는다.</li><li><strong>2xx 성공 / 4xx 클라이언트 실수 / 5xx 서버 장애</strong>를 정확히 구분해 내려주어야 프론트엔드와 협업이 매끄럽다.</li><li><code>POST</code>는 멱등하지 않으므로 중복 주문/결제 방지를 항상 염두에 두어야 한다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: 일반 회원이 로그인은 했지만, 관리자 전용 <code>/admin/sales</code> API를 호출했을 때 내려줘야 할 올바른 HTTP 상태 코드는 <code>401</code>일까, <code>403</code>일까?</li><li><strong>Q2</strong>: 회원의 이름만 수정하려고 할 때 <code>PUT</code>과 <code>PATCH</code> 중 어느 메서드가 더 적절한가?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><strong><code>403 Forbidden</code></strong>: 인증(로그인)은 통과했으나 해당 리소스에 접근할 <strong>권한(인가)</strong>이 없기 때문입니다.</li><li><strong><code>PATCH</code></strong>: <code>PUT</code>은 리소스 전체 교체, <code>PATCH</code>는 일부 필드만 부분 수정할 때 사용합니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch01" onclick="toggleDone('ch01')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('intro')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">강의 소개 &amp; 프로젝트 세팅</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch02')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">2강 서블릿과 DispatcherServlet</span></button></div></article><article id="sec-ch02" class="chapter" data-chapter="ch02" data-short="2강. DispatcherServlet"><div class="section-pills"><a href="#ch02-h0" class="pill" onclick="scrollToId('ch02-h0'); return false;">내장 톰캣(WAS)과 스레드 풀</a><a href="#ch02-h1" class="pill" onclick="scrollToId('ch02-h1'); return false;">스프링 MVC의 심장: `DispatcherServlet` 동작 흐름</a><a href="#ch02-h2" class="pill" onclick="scrollToId('ch02-h2'); return false;">🧪 직접 따라 치는 실습: 첫 REST API 컨트롤러 띄우기</a><a href="#ch02-h3" class="pill pill-deep" onclick="scrollToId('ch02-h3'); return false;">🔥 3. 심화 (Deep Dive): `@ResponseBody`와 `HttpMessageConverter` (Jackson)의 비밀</a><a href="#ch02-h4" class="pill" onclick="scrollToId('ch02-h4'); return false;">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>2강. 서블릿에서 스프링 MVC까지 (<code>DispatcherServlet</code>)</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 스프링 부트를 켜면 내장 <strong>톰캣(WAS)</strong>이 수많은 요청을 <strong>스레드 풀</strong>로 받아내고, 스프링 MVC의 사령탑인 <strong><code>DispatcherServlet</code></strong>이 알맞은 내 <code>@RestController</code> 메서드를 찾아 실행하고 결과를 JSON으로 자동 변환해 돌려줍니다!</blockquote>
+<hr/>
+<h2 id="ch02-h0">1. 내장 톰캣(WAS)과 스레드 풀</h2>
+<p>우리가 <code>BeancafeWebApplication</code>의 <code>main()</code>을 실행하면 내장 <strong>톰캣(Tomcat)</strong> 웹 서버가 8080 포트에서 손님을 기다립니다.</p>
+<ul><li>손님이 100명 동시에 <code>/api/menus</code>에 접속하면?</li><li>톰캣은 미리 만들어 둔 <strong>스레드 풀(Thread Pool, 기본 최대 200개)</strong>에서 놀고 있는 직원(스레드)을 1명씩 배정해 동시에 요청을 처리하고, 응답이 끝나면 스레드를 풀에 반납합니다!</li><li><em>(덕분에 매 요청마다 스레드를 새로 만드는 비용을 아끼고, 1만 명이 몰려도 서버가 죽지 않고 대기열에서 버팁니다!)</em></li></ul>
+<hr/>
+<h2 id="ch02-h1">2. 스프링 MVC의 심장: <code>DispatcherServlet</code> 동작 흐름</h2>
+<p>옛날에는 URL마다 서블릿 클래스를 따로 만들고 HTTP 문자열을 개발자가 직접 파싱했습니다. 스프링 MVC는 <strong>단 하나의 정문 안내 데스크(<code>DispatcherServlet</code> = 프론트 컨트롤러)</strong>가 모든 요청을 먼저 받아 처리합니다!</p>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart LR
+    Client[&quot;1. 클라이언트&lt;br/&gt;GET /api/hello&quot;] --&gt; DS[&quot;2. DispatcherServlet&lt;br/&gt;(정문 안내 데스크)&quot;]
+    DS --&gt;|&quot;3. 누구 담당이지?&quot;| HM[&quot;HandlerMapping&lt;br/&gt;(@GetMapping 지도)&quot;]
+    DS --&gt;|&quot;4. 대신 실행해 줘!&quot;| HA[&quot;HandlerAdapter&lt;br/&gt;(실행 도우미)&quot;]
+    HA --&gt;|&quot;5. 메서드 호출&quot;| CTRL[&quot;6. 내 @RestController&lt;br/&gt;hello() -&gt; 객체 반환&quot;]
+    CTRL --&gt;|&quot;7. 객체를 JSON으로 변환!&quot;| HMC[&quot;HttpMessageConverter&lt;br/&gt;(Jackson)&quot;]
+    HMC --&gt;|&quot;8. JSON HTTP 응답&quot;| Client">flowchart LR
+    Client[&quot;1. 클라이언트&lt;br/&gt;GET /api/hello&quot;] --&gt; DS[&quot;2. DispatcherServlet&lt;br/&gt;(정문 안내 데스크)&quot;]
+    DS --&gt;|&quot;3. 누구 담당이지?&quot;| HM[&quot;HandlerMapping&lt;br/&gt;(@GetMapping 지도)&quot;]
+    DS --&gt;|&quot;4. 대신 실행해 줘!&quot;| HA[&quot;HandlerAdapter&lt;br/&gt;(실행 도우미)&quot;]
+    HA --&gt;|&quot;5. 메서드 호출&quot;| CTRL[&quot;6. 내 @RestController&lt;br/&gt;hello() -&gt; 객체 반환&quot;]
+    CTRL --&gt;|&quot;7. 객체를 JSON으로 변환!&quot;| HMC[&quot;HttpMessageConverter&lt;br/&gt;(Jackson)&quot;]
+    HMC --&gt;|&quot;8. JSON HTTP 응답&quot;| Client</div></div></div>
+<h3>🏨 일상 비유: 대형 호텔 프런트 데스크</h3>
+<ol><li>손님(HTTP 요청)이 호텔 정문(<strong><code>DispatcherServlet</code></strong>)에 도착!</li><li>프런트 직원이 <strong>부서 안내표(<code>HandlerMapping</code>)</strong>를 보고 <em>&quot;아, <code>/api/hello</code>는 <code>HelloController</code> 담당이네!&quot;</em> 확인.</li><li>담당 부서 연결 직원(<strong><code>HandlerAdapter</code></strong>)을 통해 내 컨트롤러 메서드를 실행.</li><li>내 컨트롤러가 자바 객체(<code>MenuResponse</code>)를 반환하면, 번역가(<strong><code>HttpMessageConverter</code> / Jackson</strong>)가 자동으로 <strong><code>{&quot;name&quot;:&quot;아메리카노&quot;,&quot;price&quot;:4500}</code> JSON 문자열</strong>로 번역해서 손님에게 전달!</li></ol>
+<hr/>
+<h2 id="ch02-h2">🧪 직접 따라 치는 실습: 첫 REST API 컨트롤러 띄우기</h2>
+<blockquote class="callout">📁 파일 위치: <code>src/main/java/com/beancafe/web/HelloController.java</code></blockquote>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web;
+
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.GetMapping;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.RequestParam;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.RestController;
+
+<span class="tok-keyword">import</span> java.util.Map;
+
+<span class="tok-annotation">@RestController</span> <span class="tok-comment">// @Controller + @ResponseBody: 반환값을 HTML 화면이 아닌 JSON 데이터로 바로 응답!</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> HelloController {
+
+    <span class="tok-annotation">@GetMapping</span>(&quot;/api/hello&quot;)
+    <span class="tok-keyword">public</span> Map&lt;String, Object&gt; hello(<span class="tok-annotation">@RequestParam</span>(defaultValue = &quot;손님&quot;) String name) {
+        System.out.println(&quot;현재 처리 스레드 = &quot; + Thread.currentThread().getName());
+        <span class="tok-keyword">return</span> Map.of(
+                &quot;message&quot;, &quot;안녕하세요, &quot; + name + &quot;님! BeanCafe에 오신 걸 환영합니다.&quot;,
+                &quot;status&quot;, &quot;OPEN&quot;
+        );
+    }
+}</code></pre></div>
+<h3>실행 및 확인</h3>
+<ol><li><code>BeancafeWebApplication</code> 실행(▶)</li><li>브라우저에서 <strong><code>http://localhost:8080/api/hello?name=김스프링</code></strong> 접속!</li><li>화면에 JSON이 깔끔하게 뜨고, IntelliJ 콘솔에 <code>현재 처리 스레드 = http-nio-8080-exec-1</code>처럼 <strong>톰캣 스레드 풀 이름</strong>이 찍히는 걸 확인해 보세요!</li></ol>
+<hr/>
+<h2 id="ch02-h3" class="deep-dive-heading">🔥 3. 심화 (Deep Dive): <code>@ResponseBody</code>와 <code>HttpMessageConverter</code> (Jackson)의 비밀</h2>
+<h3>3-1. 왜 자바 객체를 그대로 <code>return</code> 했는데 JSON이 될까?</h3>
+<ul><li><code>@RestController</code> 안에 들어있는 <strong><code>@ResponseBody</code></strong>가 붙어 있으면, <code>DispatcherServlet</code>은 HTML 파일(View)을 찾지 않고 <strong><code>HttpMessageConverter</code></strong> 목록을 뒤집니다.</li><li>반환 타입이 <code>String</code>이면 <code>StringHttpMessageConverter</code>가, 일반 자바 객체(<code>Map</code>, <code>DTO</code>, <code>record</code>)이면 <strong><code>MappingJackson2HttpMessageConverter</code> (Jackson 라이브러리)</strong>가 선택되어 객체를 JSON으로 직렬화(Serialize)합니다!</li><li><strong>초보자 자주 나는 실수</strong>: Jackson은 자바 객체를 JSON으로 바꿀 때 <strong><code>getter</code> 메서드(또는 <code>record</code> 컴포넌트)</strong>를 읽습니다! 만약 DTO 클래스에 <code>@Getter</code>를 빼먹으면 <code>406 Not Acceptable</code> 또는 빈 <code>{}</code> JSON이 내려오는 함정에 빠집니다!</li></ul>
+<h3>3-2. 톰캣 스레드 풀과 동시성 (<code>server.tomcat.threads.max</code>)</h3>
+<ul><li>기본값은 <code>max = 200</code>입니다. 동시에 200개 요청을 처리하고, 초과 요청은 <code>accept-count</code>(기본 100) 큐에서 대기합니다.</li><li>Java 21 + Spring Boot 3.2+에서는 <code>spring.threads.virtual.enabled: true</code> 한 줄만 켜면 무거운 OS 스레드 대신 초경량 <strong>가상 스레드(Virtual Threads)</strong>로 수만 개의 I/O 요청을 거뜬히 처리할 수도 있습니다!</li></ul>
+<hr/>
+<h2 id="ch02-h4">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li>톰캣은 <strong>스레드 풀</strong>로 다수의 HTTP 요청을 동시에 처리한다.</li><li>스프링 MVC는 <strong><code>DispatcherServlet</code></strong>이 모든 요청을 받아 <code>HandlerMapping</code> → <code>HandlerAdapter</code> → 내 컨트롤러 순으로 연결한다.</li><li><code>@RestController</code>는 반환된 자바 객체를 <strong>Jackson(<code>HttpMessageConverter</code>)</strong>이 자동으로 JSON으로 변환해 응답한다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>@Controller</code>와 <code>@RestController</code>의 차이는 무엇인가?</li><li><strong>Q2</strong>: <code>@RestController</code>에서 일반 DTO 객체를 반환했는데 JSON 변환 에러(<code>No serializer found...</code>)가 났다면, DTO 클래스에 가장 먼저 확인해 봐야 할 것은?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code>. <code>@Controller</code>는 기본적으로 HTML 뷰 이름을 찾고, <code>@RestController</code>는 반환값을 HTTP 본문(JSON 등)으로 직접 응답합니다.</li><li><strong><code>public getter</code> 메서드(<code>@Getter</code>) 유무</strong>! Jackson은 기본적으로 <code>public</code> getter를 통해 필드를 읽어 JSON으로 변환합니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch02" onclick="toggleDone('ch02')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch01')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">1강 HTTP 웹 기본 지식</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch03')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">3강 REST API 설계와 DTO</span></button></div></article><article id="sec-ch03" class="chapter" data-chapter="ch03" data-short="3강. REST API &amp; DTO"><div class="section-pills"><a href="#ch03-h0" class="pill" onclick="scrollToId('ch03-h0'); return false;">클라이언트가 서버로 데이터를 보내는 3가지 통로</a><a href="#ch03-h1" class="pill" onclick="scrollToId('ch03-h1'); return false;">⭐ 실무 철칙: 컨트롤러에서 도메인 객체(Entity) 대신 &#x27;DTO&#x27;를 써라!</a><a href="#ch03-h2" class="pill" onclick="scrollToId('ch03-h2'); return false;">🧪 직접 따라 치는 실습: BeanCafe 메뉴 CRUD REST API 완성</a><a href="#ch03-h3" class="pill pill-deep" onclick="scrollToId('ch03-h3'); return false;">🔥 4. 심화 (Deep Dive): 실무 REST API 설계 센스 &amp; `ResponseEntity`</a><a href="#ch03-h4" class="pill" onclick="scrollToId('ch03-h4'); return false;">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>3강. 스프링 MVC 핵심 — REST API 설계와 DTO</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 클라이언트가 보낸 데이터를 받는 3가지 방법(<code>@PathVariable</code>, <code>@RequestParam</code>, <code>@RequestBody</code>)과 응답을 제어하는 <code>ResponseEntity</code>, 그리고 실무 철칙인 <strong>DTO 분리(Java <code>record</code>)</strong>를 익혀 BeanCafe 메뉴 API를 직접 완성합니다!</blockquote>
+<hr/>
+<h2 id="ch03-h0">1. 클라이언트가 서버로 데이터를 보내는 3가지 통로</h2>
+<div class="table-wrap"><table><thead><tr><th>방식</th><th>요청 예시</th><th>컨트롤러에서 받는 어노테이션</th><th>언제 쓰나요?</th></tr></thead><tbody><tr><td><strong>경로 변수</strong></td><td><code>GET /api/menus/3</code></td><td><code>@PathVariable Long id</code></td><td>특정 리소스 1개 지목 (ID 등)</td></tr><tr><td><strong>쿼리 파라미터</strong></td><td><code>GET /api/menus?category=COFFEE&amp;page=1</code></td><td><code>@RequestParam String category</code></td><td>검색, 필터링, 정렬, 페이징</td></tr><tr><td><strong>HTTP Body (JSON)</strong></td><td><code>POST /api/menus</code> + <code>{&quot;name&quot;:&quot;라떼&quot;,&quot;price&quot;:5000}</code></td><td><code>@RequestBody MenuCreateRequest req</code></td><td>생성(<code>POST</code>), 수정(<code>PUT</code>/<code>PATCH</code>) 데이터</td></tr></tbody></table></div>
+<hr/>
+<h2 id="ch03-h1">2. ⭐ 실무 철칙: 컨트롤러에서 도메인 객체(Entity) 대신 &#x27;DTO&#x27;를 써라!</h2>
+<p><strong>DTO (Data Transfer Object)</strong> = &quot;API 요청과 응답 전용으로 데이터를 담아 나르는 택배 상자&quot;</p>
+<ul><li>❌ <strong>Entity(예: <code>Member</code>)를 API에 그대로 반환하면 터지는 참사</strong>:<ol><li><strong>보안 사고</strong>: <code>Member</code> 안에 있는 <code>password</code> 필드까지 JSON으로 통째로 노출됨!</li><li><strong>API 스펙 깨짐</strong>: DB 컬럼명 <code>name</code>을 <code>username</code>으로 바꿨더니 프론트엔드 앱이 전부 에러남!</li></ol></li><li>✅ <strong>해결책</strong>: 요청용(<code>MenuCreateRequest</code>)과 응답용(<code>MenuResponse</code>) <strong>DTO를 따로 만들고</strong>, Java 16+/21의 <strong><code>record</code></strong>를 쓰면 코드가 단 1줄로 끝납니다!</li></ul>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-comment">// 요청용 DTO (생성자, getter, equals, toString 자동 생성!)</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">record</span> MenuCreateRequest(String name, <span class="tok-keyword">int</span> price) {}
+
+<span class="tok-comment">// 응답용 DTO</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">record</span> MenuResponse(Long id, String name, <span class="tok-keyword">int</span> price) {}</code></pre></div>
+<hr/>
+<h2 id="ch03-h2">🧪 직접 따라 치는 실습: BeanCafe 메뉴 CRUD REST API 완성</h2>
+<blockquote class="callout">📁 패키지: <code>src/main/java/com/beancafe/web/menu/</code><br/>아직 DB(6강)를 배우기 전이므로 우선 메모리 <code>ConcurrentHashMap</code>으로 CRUD API 전체를 완성해 봅니다!</blockquote>
+<h3>1) <code>MenuCreateRequest.java</code> &amp; <code>MenuResponse.java</code></h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">public</span> <span class="tok-keyword">record</span> MenuCreateRequest(String name, <span class="tok-keyword">int</span> price) {}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">public</span> <span class="tok-keyword">record</span> MenuResponse(Long id, String name, <span class="tok-keyword">int</span> price) {}</code></pre></div>
+<h3>2) <code>MenuController.java</code></h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">import</span> org.springframework.http.HttpStatus;
+<span class="tok-keyword">import</span> org.springframework.http.ResponseEntity;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.*;
+
+<span class="tok-keyword">import</span> java.util.List;
+<span class="tok-keyword">import</span> java.util.Map;
+<span class="tok-keyword">import</span> java.util.concurrent.ConcurrentHashMap;
+<span class="tok-keyword">import</span> java.util.concurrent.atomic.AtomicLong;
+
+<span class="tok-annotation">@RestController</span>
+<span class="tok-annotation">@RequestMapping</span>(&quot;/api/menus&quot;) <span class="tok-comment">// 공통 URL prefix!</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> MenuController {
+
+    <span class="tok-keyword">private</span> <span class="tok-keyword">final</span> Map&lt;Long, MenuResponse&gt; store = <span class="tok-keyword">new</span> ConcurrentHashMap&lt;&gt;();
+    <span class="tok-keyword">private</span> <span class="tok-keyword">final</span> AtomicLong sequence = <span class="tok-keyword">new</span> AtomicLong(<span class="tok-number">1</span>);
+
+    <span class="tok-comment">// 1. 메뉴 등록 (POST /api/menus) -&gt; 201 Created</span>
+    <span class="tok-annotation">@PostMapping</span>
+    <span class="tok-keyword">public</span> ResponseEntity&lt;MenuResponse&gt; create(<span class="tok-annotation">@RequestBody</span> MenuCreateRequest request) {
+        Long id = sequence.getAndIncrement();
+        MenuResponse saved = <span class="tok-keyword">new</span> MenuResponse(id, request.name(), request.price());
+        store.put(id, saved);
+        <span class="tok-keyword">return</span> ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    <span class="tok-comment">// 2. 메뉴 전체 조회 + 키워드 검색 (GET /api/menus?keyword=라떼) -&gt; 200 OK</span>
+    <span class="tok-annotation">@GetMapping</span>
+    <span class="tok-keyword">public</span> ResponseEntity&lt;List&lt;MenuResponse&gt;&gt; findAll(
+            <span class="tok-annotation">@RequestParam</span>(required = <span class="tok-keyword">false</span>) String keyword) {
+        List&lt;MenuResponse&gt; result = store.values().stream()
+                .filter(m -&gt; keyword == <span class="tok-keyword">null</span> || m.name().contains(keyword))
+                .toList();
+        <span class="tok-keyword">return</span> ResponseEntity.ok(result);
+    }
+
+    <span class="tok-comment">// 3. 메뉴 단건 조회 (GET /api/menus/1) -&gt; 200 OK or 404 Not Found</span>
+    <span class="tok-annotation">@GetMapping</span>(&quot;/{id}&quot;)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;MenuResponse&gt; findOne(<span class="tok-annotation">@PathVariable</span> Long id) {
+        MenuResponse menu = store.get(id);
+        <span class="tok-keyword">if</span> (menu == <span class="tok-keyword">null</span>) {
+            <span class="tok-keyword">return</span> ResponseEntity.notFound().build();
+        }
+        <span class="tok-keyword">return</span> ResponseEntity.ok(menu);
+    }
+
+    <span class="tok-comment">// 4. 메뉴 삭제 (DELETE /api/menus/1) -&gt; 204 No Content</span>
+    <span class="tok-annotation">@DeleteMapping</span>(&quot;/{id}&quot;)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;Void&gt; delete(<span class="tok-annotation">@PathVariable</span> Long id) {
+        store.remove(id);
+        <span class="tok-keyword">return</span> ResponseEntity.noContent().build();
+    }
+}</code></pre></div>
+<h3>3) 터미널 <code>curl</code>로 직접 테스트해 보기!</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Terminal</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code># 1. 메뉴 등록 (201 Created 확인!)
+curl -i -X POST http://localhost:8080/api/menus \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;아이스 아메리카노&quot;,&quot;price&quot;:4500}&#x27;
+
+# 2. 전체 조회
+curl -i http://localhost:8080/api/menus
+
+# 3. 1번 단건 조회
+curl -i http://localhost:8080/api/menus/1</code></pre></div>
+<hr/>
+<h2 id="ch03-h3" class="deep-dive-heading">🔥 4. 심화 (Deep Dive): 실무 REST API 설계 센스 &amp; <code>ResponseEntity</code></h2>
+<h3>4-1. 왜 그냥 <code>MenuResponse</code>를 반환하지 않고 <code>ResponseEntity&lt;MenuResponse&gt;</code>로 감쌀까?</h3>
+<ul><li>그냥 객체를 반환하면 HTTP 상태 코드가 무조건 <code>200 OK</code>로 고정됩니다.</li><li><strong><code>ResponseEntity</code></strong>를 쓰면 <strong>상태 코드(<code>201 Created</code>, <code>204 No Content</code>, <code>404 Not Found</code>)와 커스텀 HTTP 헤더(<code>Location: /api/menus/1</code>)</strong>까지 자유롭게 제어할 수 있습니다!</li></ul>
+<h3>4-2. 실무 REST URL 설계 체크리스트</h3>
+<ul><li>✅ 복수형 명사 사용: <code>/api/menus</code>, <code>/api/orders</code> (<code>/api/getMenu</code> ❌)</li><li>✅ 소문자 + 하이픈(<code>-</code>) 사용: <code>/api/order-items</code> (<code>/api/order_items</code> ❌)</li><li>✅ 계층 관계 표현: 특정 회원의 주문 목록 → <code>GET /api/members/{memberId}/orders</code></li></ul>
+<hr/>
+<h2 id="ch03-h4">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li>경로의 ID는 <code>@PathVariable</code>, 검색/페이징은 <code>@RequestParam</code>, JSON 본문은 <code>@RequestBody</code>로 받는다.</li><li>API 요청/응답에는 반드시 <strong>전용 DTO(<code>record</code>)</strong>를 사용해 도메인 내부 구조와 보안을 보호한다.</li><li><code>ResponseEntity</code>로 정확한 HTTP 상태 코드(<code>200</code>, <code>201</code>, <code>204</code>, <code>404</code>)를 내려준다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>POST /api/menus</code> 요청에서 JSON 본문을 받으려고 하는데 <code>@RequestBody</code>를 깜빡 빼먹으면 어떤 일이 생길까?</li><li><strong>Q2</strong>: <code>GET /api/menus/5?currency=KRW</code> 요청에서 <code>5</code>와 <code>KRW</code>를 각각 어떤 어노테이션으로 받아야 하는가?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li>스프링이 JSON 본문을 읽지 않고 URL 쿼리 파라미터(<code>@ModelAttribute</code>)에서 찾으려 하므로, 모든 필드가 <code>null</code> 또는 <code>0</code>으로 들어옵니다!</li><li><code>5</code>는 <strong><code>@PathVariable</code></strong>, <code>KRW</code>는 <strong><code>@RequestParam</code></strong>으로 받습니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch03" onclick="toggleDone('ch03')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch02')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">2강 서블릿과 DispatcherServlet</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch04')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">4강 입력값 검증과 전역 예외 처리</span></button></div></article><article id="sec-ch04" class="chapter" data-chapter="ch04" data-short="4강. 검증 &amp; 예외 처리"><div class="section-pills"><a href="#ch04-h0" class="pill" onclick="scrollToId('ch04-h0'); return false;">Bean Validation (`@Valid`) — 애노테이션만으로 자동 검증!</a><a href="#ch04-h1" class="pill" onclick="scrollToId('ch04-h1'); return false;">전역 예외 처리 (`@RestControllerAdvice` + `@ExceptionHandler`)</a><a href="#ch04-h2" class="pill" onclick="scrollToId('ch04-h2'); return false;">🧪 직접 따라 치는 실습: 검증 + 커스텀 예외 + 전역 에러 핸들러 완성</a><a href="#ch04-h3" class="pill pill-deep" onclick="scrollToId('ch04-h3'); return false;">🔥 3. 심화 (Deep Dive): 커스텀 비즈니스 예외 계층 &amp; 왜 `RuntimeException`을 상속할까?</a><a href="#ch04-h4" class="pill" onclick="scrollToId('ch04-h4'); return false;">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>4강. 입력값 검증(<code>@Valid</code>)과 전역 예외 처리</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 클라이언트가 메뉴 이름을 비워두거나 가격에 <code>-99999</code>원을 보낼 때, 컨트롤러마다 <code>if</code>문을 도배하지 말고 <strong>Bean Validation(<code>@Valid</code>)</strong>으로 자동 검증하고, <strong><code>@RestControllerAdvice</code></strong> 한곳에서 모든 에러를 깔끔한 JSON으로 통일해 응답합니다!</blockquote>
+<hr/>
+<h2 id="ch04-h0">1. Bean Validation (<code>@Valid</code>) — 애노테이션만으로 자동 검증!</h2>
+<p>컨트롤러마다 <code>if (name == null || name.isBlank()) ... if (price &lt; 0) ...</code>을 적으면 코드가 금방 지저분해집니다. DTO 필드 위에 검증 규칙 애노테이션만 붙이고 컨트롤러 파라미터 앞에 <strong><code>@Valid</code></strong>만 달아주면 끝!</p>
+<div class="table-wrap"><table><thead><tr><th>애노테이션</th><th>역할</th><th>적용 타입</th></tr></thead><tbody><tr><td><strong><code>@NotBlank</code></strong></td><td><code>null</code>, <code>&quot;&quot;</code>, <code>&quot;   &quot;</code>(공백만) 모두 차단! ⭐</td><td><code>String</code></td></tr><tr><td><strong><code>@NotNull</code></strong></td><td><code>null</code>만 차단 (<code>&quot;&quot;</code>는 통과)</td><td>모든 참조형</td></tr><tr><td><strong><code>@Min(100)</code> / <code>@Max(100000)</code></strong></td><td>숫자 최솟값 / 최댓값 제한</td><td>숫자</td></tr><tr><td><strong><code>@Positive</code></strong></td><td>양수(<code>&gt; 0</code>)만 허용</td><td>숫자</td></tr><tr><td><strong><code>@Email</code></strong></td><td>이메일 형식 검사</td><td><code>String</code></td></tr><tr><td><strong><code>@Size(min = 2, max = 30)</code></strong></td><td>문자열 길이 / 리스트 크기 제한</td><td><code>String</code>, <code>List</code></td></tr></tbody></table></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">public</span> <span class="tok-keyword">record</span> MenuCreateRequest(
+        <span class="tok-annotation">@NotBlank</span>(message = &quot;메뉴 이름은 필수입니다.&quot;)
+        String name,
+
+        <span class="tok-annotation">@Min</span>(value = <span class="tok-number">100</span>, message = &quot;메뉴 가격은 100원 이상이어야 합니다.&quot;)
+        <span class="tok-keyword">int</span> price
+) {}</code></pre></div>
+<hr/>
+<h2 id="ch04-h1">2. 전역 예외 처리 (<code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code>)</h2>
+<h3>🏥 일상 비유: 아파트 중앙 고객센터</h3>
+<p>각 집(컨트롤러 50개)에서 <code>try-catch</code>로 에러를 따로따로 처리하면 응답 형식이 제각각이 됩니다. <strong><code>@RestControllerAdvice</code></strong>는 모든 컨트롤러에서 던져진 예외를 <strong>중앙 고객센터 한곳에서 가로채서 일관된 JSON 에러 포맷</strong>으로 바꿔주는 마법사입니다!</p>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart LR
+    C1[&quot;MenuController&lt;br/&gt;(예외 발생!)&quot;] --&gt; ADV[&quot;@RestControllerAdvice&lt;br/&gt;GlobalExceptionHandler&quot;]
+    C2[&quot;OrderController&lt;br/&gt;(예외 발생!)&quot;] --&gt; ADV
+    ADV --&gt;|&quot;검증 실패&quot;| R1[&quot;400 Bad Request + JSON&quot;]
+    ADV --&gt;|&quot;메뉴 없음&quot;| R2[&quot;404 Not Found + JSON&quot;]
+    ADV --&gt;|&quot;예상 못한 버그&quot;| R3[&quot;500 Server Error + 안전한 메시지&quot;]">flowchart LR
+    C1[&quot;MenuController&lt;br/&gt;(예외 발생!)&quot;] --&gt; ADV[&quot;@RestControllerAdvice&lt;br/&gt;GlobalExceptionHandler&quot;]
+    C2[&quot;OrderController&lt;br/&gt;(예외 발생!)&quot;] --&gt; ADV
+    ADV --&gt;|&quot;검증 실패&quot;| R1[&quot;400 Bad Request + JSON&quot;]
+    ADV --&gt;|&quot;메뉴 없음&quot;| R2[&quot;404 Not Found + JSON&quot;]
+    ADV --&gt;|&quot;예상 못한 버그&quot;| R3[&quot;500 Server Error + 안전한 메시지&quot;]</div></div></div>
+<hr/>
+<h2 id="ch04-h2">🧪 직접 따라 치는 실습: 검증 + 커스텀 예외 + 전역 에러 핸들러 완성</h2>
+<h3>1) 공통 에러 응답 DTO &amp; 커스텀 예외 (<code>common/error/</code>)</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.error;
+
+<span class="tok-keyword">import</span> java.time.LocalDateTime;
+
+<span class="tok-keyword">public</span> <span class="tok-keyword">record</span> ErrorResponse(
+        String code,
+        String message,
+        LocalDateTime timestamp
+) {
+    <span class="tok-keyword">public</span> <span class="tok-keyword">static</span> ErrorResponse of(String code, String message) {
+        <span class="tok-keyword">return</span> <span class="tok-keyword">new</span> ErrorResponse(code, message, LocalDateTime.now());
+    }
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.error;
+
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> MenuNotFoundException <span class="tok-keyword">extends</span> RuntimeException {
+    <span class="tok-keyword">public</span> MenuNotFoundException(Long id) {
+        <span class="tok-keyword">super</span>(&quot;메뉴를 찾을 수 없습니다. id=&quot; + id);
+    }
+}</code></pre></div>
+<h3>2) 전역 예외 처리기 (<code>GlobalExceptionHandler.java</code>)</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.error;
+
+<span class="tok-keyword">import</span> org.springframework.http.HttpStatus;
+<span class="tok-keyword">import</span> org.springframework.http.ResponseEntity;
+<span class="tok-keyword">import</span> org.springframework.web.bind.MethodArgumentNotValidException;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.ExceptionHandler;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.RestControllerAdvice;
+
+<span class="tok-annotation">@RestControllerAdvice</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> GlobalExceptionHandler {
+
+    <span class="tok-comment">// 1. @Valid 입력값 검증 실패 -&gt; 400 Bad Request</span>
+    <span class="tok-annotation">@ExceptionHandler</span>(MethodArgumentNotValidException.<span class="tok-keyword">class</span>)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;ErrorResponse&gt; handleValidation(MethodArgumentNotValidException e) {
+        String errorMessage = e.getBindingResult().getFieldErrors().stream()
+                .map(err -&gt; err.getField() + &quot;: &quot; + err.getDefaultMessage())
+                .findFirst()
+                .orElse(&quot;잘못된 입력값입니다.&quot;);
+        <span class="tok-keyword">return</span> ResponseEntity.badRequest().body(ErrorResponse.of(&quot;INVALID_INPUT&quot;, errorMessage));
+    }
+
+    <span class="tok-comment">// 2. 메뉴 없음 예외 -&gt; 404 Not Found</span>
+    <span class="tok-annotation">@ExceptionHandler</span>(MenuNotFoundException.<span class="tok-keyword">class</span>)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;ErrorResponse&gt; handleNotFound(MenuNotFoundException e) {
+        <span class="tok-keyword">return</span> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ErrorResponse.of(&quot;MENU_NOT_FOUND&quot;, e.getMessage()));
+    }
+
+    <span class="tok-comment">// 3. 그 외 예상치 못한 모든 서버 에러 -&gt; 500 (내부 스택트레이스는 숨기고 로그만 남김!)</span>
+    <span class="tok-annotation">@ExceptionHandler</span>(Exception.<span class="tok-keyword">class</span>)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;ErrorResponse&gt; handleUnexpected(Exception e) {
+        e.printStackTrace(); <span class="tok-comment">// 실무에서는 log.error(&quot;예상치 못한 오류&quot;, e); 사용!</span>
+        <span class="tok-keyword">return</span> ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.of(&quot;INTERNAL_ERROR&quot;, &quot;서버 내부 오류가 발생했습니다.&quot;));
+    }
+}</code></pre></div>
+<h3>3) <code>MenuController</code>에 <code>@Valid</code> &amp; 예외 적용 후 테스트!</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-annotation">@PostMapping</span>
+<span class="tok-keyword">public</span> ResponseEntity&lt;MenuResponse&gt; create(<span class="tok-annotation">@Valid</span> <span class="tok-annotation">@RequestBody</span> MenuCreateRequest request) {
+    ...
+}
+
+<span class="tok-annotation">@GetMapping</span>(&quot;/{id}&quot;)
+<span class="tok-keyword">public</span> ResponseEntity&lt;MenuResponse&gt; findOne(<span class="tok-annotation">@PathVariable</span> Long id) {
+    MenuResponse menu = store.get(id);
+    <span class="tok-keyword">if</span> (menu == <span class="tok-keyword">null</span>) <span class="tok-keyword">throw</span> <span class="tok-keyword">new</span> MenuNotFoundException(id); <span class="tok-comment">// ✅ 그냥 던지면 GlobalExceptionHandler가 404 JSON 반환!</span>
+    <span class="tok-keyword">return</span> ResponseEntity.ok(menu);
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Terminal</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code># 잘못된 입력 전송 테스트 -&gt; 400 JSON 응답 확인!
+curl -i -X POST http://localhost:8080/api/menus \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;   &quot;,&quot;price&quot;:-500}&#x27;</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Output</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code>HTTP/1.1 400 Bad Request
+{&quot;code&quot;:&quot;INVALID_INPUT&quot;,&quot;message&quot;:&quot;name: 메뉴 이름은 필수입니다.&quot;,&quot;timestamp&quot;:&quot;...&quot;}</code></pre></div>
+<hr/>
+<h2 id="ch04-h3" class="deep-dive-heading">🔥 3. 심화 (Deep Dive): 커스텀 비즈니스 예외 계층 &amp; 왜 <code>RuntimeException</code>을 상속할까?</h2>
+<h3>3-1. <code>ErrorCode</code> Enum + 공통 <code>BusinessException</code> 패턴 (실무 표준!)</h3>
+<p>예외 클래스가 100개로 늘어나는 것을 막기 위해, 실무에서는 <code>ErrorCode</code> enum 하나에 에러 코드·HTTP 상태·메시지를 모아두고 공통 <code>BusinessException(ErrorCode)</code> 1개로 관리하는 패턴을 가장 많이 씁니다!</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">public</span> <span class="tok-keyword">enum</span> ErrorCode {
+    MENU_NOT_FOUND(HttpStatus.NOT_FOUND, &quot;M001&quot;, &quot;메뉴를 찾을 수 없습니다.&quot;),
+    INSUFFICIENT_POINT(HttpStatus.BAD_REQUEST, &quot;O001&quot;, &quot;포인트가 부족합니다.&quot;);
+    ...
+}</code></pre></div>
+<h3>3-2. 왜 커스텀 예외는 <code>Exception</code>이 아니라 <code>RuntimeException</code>을 상속할까?</h3>
+<ol><li><code>Exception</code>(Checked 예외)을 상속하면 호출하는 모든 메서드 선언부에 <code>throws ...</code>가 덕지덕지 붙어 코드가 오염됩니다.</li><li><strong>8강에서 배울 스프링 <code>@Transactional</code>은 기본적으로 <code>RuntimeException</code>(Unchecked 예외)이 터졌을 때만 DB를 자동 롤백</strong>해 줍니다!</li></ol>
+<hr/>
+<h2 id="ch04-h4">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li>DTO에 <code>@NotBlank</code>, <code>@Min</code> 등을 붙이고 컨트롤러에 <strong><code>@Valid</code></strong>를 추가하면 자동 검증된다.</li><li><strong><code>@RestControllerAdvice</code></strong>와 <strong><code>@ExceptionHandler</code></strong>로 모든 API 에러 응답을 하나의 JSON 포맷으로 통일한다.</li><li>실무 커스텀 예외는 반드시 <strong><code>RuntimeException</code></strong>을 상속한다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>@NotNull</code>과 <code>@NotBlank</code>의 차이는? (예: 사용자가 <code>&quot;   &quot;</code> 공백 3칸을 보냈을 때)</li><li><strong>Q2</strong>: <code>500 Internal Server Error</code> 응답 본문에 자바 예외 스택 트레이스(코드 파일명/라인 번호)를 그대로 내려주면 왜 위험할까?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><code>@NotNull</code>은 <code>&quot;   &quot;</code>을 <code>null</code>이 아니므로 통과시키지만, <strong><code>@NotBlank</code>는 <code>null</code>, 빈 문자열 <code>&quot;&quot;</code>, 공백만 있는 <code>&quot;   &quot;</code>을 모두 차단</strong>합니다.</li><li>서버 내부 패키지 구조, DB 종류, SQL 쿼리 등 민감한 시스템 정보가 해커에게 그대로 노출되는 <strong>보안 취약점</strong>이 되기 때문입니다!</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch04" onclick="toggleDone('ch04')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch03')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">3강 REST API 설계와 DTO</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch05')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">5강 필터·인터셉터와 MDC 로깅</span></button></div></article><article id="sec-ch05" class="chapter" data-chapter="ch05" data-short="5강. 필터·인터셉터·MDC"><div class="section-pills"><a href="#ch05-h0" class="pill" onclick="scrollToId('ch05-h0'); return false;">공통 관심사(Cross-Cutting Concern)와 실행 순서</a><a href="#ch05-h1" class="pill" onclick="scrollToId('ch05-h1'); return false;">🧪 직접 따라 치는 실습: 요청별 UUID를 자동 출력하는 `TraceIdFilter` (MDC)</a><a href="#ch05-h2" class="pill pill-deep" onclick="scrollToId('ch05-h2'); return false;">🔥 2. 심화 (Deep Dive): 왜 `MDC.clear()`를 `finally`에 넣어야 할까? &amp; `ArgumentResolver`</a><a href="#ch05-h3" class="pill" onclick="scrollToId('ch05-h3'); return false;">✅ 3. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>5강. 필터(Filter), 인터셉터(Interceptor)와 MDC 로깅</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: &quot;모든 API 요청마다 로그 ID(<code>traceId</code>)를 찍고, 로그인 안 한 사용자를 막고 싶다!&quot; 컨트롤러 50개에 똑같은 <code>if</code>문을 복사하지 말고, 요청이 들어오는 <strong>길목(Filter / Interceptor)</strong>에서 한 번에 처리하세요!</blockquote>
+<hr/>
+<h2 id="ch05-h0">1. 공통 관심사(Cross-Cutting Concern)와 실행 순서</h2>
+<h3>🛫 일상 비유: 공항 검색대</h3>
+<ul><li><strong>필터(<code>Filter</code>)</strong>: <strong>공항 입구 보안 검색대</strong> (톰캣/서블릿 레벨 — 스프링에 들어가기 전에 모든 요청을 제일 먼저 검사!)</li><li><strong>인터셉터(<code>HandlerInterceptor</code>)</strong>: <strong>탑승 게이트 티켓 검사</strong> (스프링 MVC 레벨 — 어떤 컨트롤러 메서드가 실행되는지까지 알고 정교하게 검사!)</li></ul>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart LR
+    REQ[&quot;HTTP 요청&quot;] --&gt; F[&quot;1. Filter&lt;br/&gt;(서블릿 영역: 인코딩, MDC 로그)&quot;]
+    F --&gt; DS[&quot;2. DispatcherServlet&quot;]
+    DS --&gt; I[&quot;3. Interceptor&lt;br/&gt;(스프링 영역: 로그인·권한 체크)&quot;]
+    I --&gt; C[&quot;4. Controller&quot;]">flowchart LR
+    REQ[&quot;HTTP 요청&quot;] --&gt; F[&quot;1. Filter&lt;br/&gt;(서블릿 영역: 인코딩, MDC 로그)&quot;]
+    F --&gt; DS[&quot;2. DispatcherServlet&quot;]
+    DS --&gt; I[&quot;3. Interceptor&lt;br/&gt;(스프링 영역: 로그인·권한 체크)&quot;]
+    I --&gt; C[&quot;4. Controller&quot;]</div></div></div>
+<div class="table-wrap"><table><thead><tr><th>비교 항목</th><th>필터 (<code>jakarta.servlet.Filter</code>)</th><th>인터셉터 (<code>HandlerInterceptor</code>)</th></tr></thead><tbody><tr><td><strong>관리 주체</strong></td><td>서블릿 컨테이너 (톰캣)</td><td>스프링 MVC (<code>DispatcherServlet</code>)</td></tr><tr><td><strong>적용 경로 설정</strong></td><td>단순 URL 패턴 (<code>/*</code>)</td><td>매우 정교한 경로 패턴 (<code>excludePathPatterns(&quot;/api/login&quot;, &quot;/h2-console/**&quot;)</code>)</td></tr><tr><td><strong>예외 처리 연계</strong></td><td><code>@RestControllerAdvice</code> 밖에서 동작</td><td><code>@RestControllerAdvice</code> 안에서 깔끔하게 처리 가능!</td></tr><tr><td><strong>실무 추천 용도</strong></td><td><strong>전역 MDC <code>traceId</code> 로깅</strong>, CORS, 보안(Spring Security)</td><td><strong>로그인/권한 체크</strong>, API 실행 시간 측정 등 스프링 특화 공통 로직</td></tr></tbody></table></div>
+<hr/>
+<h2 id="ch05-h1">🧪 직접 따라 치는 실습: 요청별 UUID를 자동 출력하는 <code>TraceIdFilter</code> (MDC)</h2>
+<p>스프링 기본편 9강에서 잠깐 이야기했던 <strong>실무 최강 로깅 기법(<code>Filter + MDC</code>)</strong>을 지금 직접 구현해 봅시다!</p>
+<h3>1) <code>src/main/java/com/beancafe/web/common/filter/TraceIdFilter.java</code></h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.filter;
+
+<span class="tok-keyword">import</span> jakarta.servlet.*;
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="tok-keyword">import</span> lombok.extern.slf4j.Slf4j;
+<span class="tok-keyword">import</span> org.slf4j.MDC;
+<span class="tok-keyword">import</span> org.springframework.stereotype.Component;
+
+<span class="tok-keyword">import</span> java.io.IOException;
+<span class="tok-keyword">import</span> java.util.UUID;
+
+<span class="tok-annotation">@Slf4j</span>
+<span class="tok-annotation">@Component</span> <span class="tok-comment">// 스프링 부트가 Filter 타입 빈을 자동으로 서블릿 필터에 등록해 줍니다!</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> TraceIdFilter <span class="tok-keyword">implements</span> Filter {
+
+    <span class="tok-annotation">@Override</span>
+    <span class="tok-keyword">public</span> <span class="tok-keyword">void</span> doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+            <span class="tok-keyword">throws</span> IOException, ServletException {
+
+        HttpServletRequest httpReq = (HttpServletRequest) request;
+        String traceId = UUID.randomUUID().toString().substring(<span class="tok-number">0</span>, <span class="tok-number">8</span>);
+        <span class="tok-keyword">long</span> startTime = System.currentTimeMillis();
+
+        <span class="tok-comment">// ✅ 1. 현재 스레드 전용 MDC 주머니(ThreadLocal)에 traceId 저장!</span>
+        MDC.put(&quot;traceId&quot;, traceId);
+        <span class="tok-keyword">try</span> {
+            log.info(&quot;[{}] --&gt; {} {}&quot;, traceId, httpReq.getMethod(), httpReq.getRequestURI());
+            chain.doFilter(request, response); <span class="tok-comment">// 다음 필터 또는 컨트롤러 실행!</span>
+        } <span class="tok-keyword">finally</span> {
+            <span class="tok-keyword">long</span> elapsed = System.currentTimeMillis() - startTime;
+            log.info(&quot;[{}] &lt;-- 완료 ({}ms)&quot;, traceId, elapsed);
+            <span class="tok-comment">// ✅ 2. 스레드 풀 오염 방지를 위해 응답 종료 시 반드시 MDC 비우기!</span>
+            MDC.clear();
+        }
+    }
+}</code></pre></div>
+<h3>2) <code>HandlerInterceptor</code> 맛보기 (<code>ApiLogInterceptor.java</code> &amp; <code>WebConfig.java</code>)</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.interceptor;
+
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+<span class="tok-keyword">import</span> lombok.extern.slf4j.Slf4j;
+<span class="tok-keyword">import</span> org.springframework.web.servlet.HandlerInterceptor;
+
+<span class="tok-annotation">@Slf4j</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> ApiKeyCheckInterceptor <span class="tok-keyword">implements</span> HandlerInterceptor {
+
+    <span class="tok-annotation">@Override</span>
+    <span class="tok-keyword">public</span> <span class="tok-keyword">boolean</span> preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        String apiKey = request.getHeader(&quot;X-API-KEY&quot;);
+        log.info(&quot;인터셉터 검사 URI={}, X-API-KEY={}&quot;, request.getRequestURI(), apiKey);
+        <span class="tok-comment">// true를 반환하면 컨트롤러 진행, false를 반환하면 여기서 차단!</span>
+        <span class="tok-keyword">return</span> <span class="tok-keyword">true</span>;
+    }
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.common.config;
+
+<span class="tok-keyword">import</span> com.beancafe.web.common.interceptor.ApiKeyCheckInterceptor;
+<span class="tok-keyword">import</span> org.springframework.context.annotation.Configuration;
+<span class="tok-keyword">import</span> org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+<span class="tok-keyword">import</span> org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+<span class="tok-annotation">@Configuration</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> WebConfig <span class="tok-keyword">implements</span> WebMvcConfigurer {
+    <span class="tok-annotation">@Override</span>
+    <span class="tok-keyword">public</span> <span class="tok-keyword">void</span> addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(<span class="tok-keyword">new</span> ApiKeyCheckInterceptor())
+                .addPathPatterns(&quot;/api/**&quot;)               <span class="tok-comment">// /api/ 아래만 적용!</span>
+                .excludePathPatterns(&quot;/api/hello&quot;);       <span class="tok-comment">// 단, /api/hello는 제외!</span>
+    }
+}</code></pre></div>
+<h3>👀 실행 확인</h3>
+<p><code>http://localhost:8080/api/menus</code>를 새로고침할 때마다 콘솔에 요청별 고유 8자리 ID와 소요 시간이 깔끔하게 찍힙니다!</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Output</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code>[a3f91b2c] --&gt; GET /api/menus
+인터셉터 검사 URI=/api/menus, X-API-KEY=null
+[a3f91b2c] &lt;-- 완료 (12ms)</code></pre></div>
+<hr/>
+<h2 id="ch05-h2" class="deep-dive-heading">🔥 2. 심화 (Deep Dive): 왜 <code>MDC.clear()</code>를 <code>finally</code>에 넣어야 할까? &amp; <code>ArgumentResolver</code></h2>
+<h3>2-1. <code>MDC.clear()</code>를 빼먹으면 벌어지는 일</h3>
+<ul><li><code>MDC</code> 내부는 <strong>스레드 개인 주머니(<code>ThreadLocal</code>)</strong>입니다.</li><li>톰캣은 스레드를 재사용(스레드 풀)하므로, <code>finally { MDC.clear(); }</code>를 안 적으면 <strong>예외가 터졌을 때 이전 요청의 <code>traceId</code>가 다음 손님 로그에 그대로 남아</strong> 장애 추적이 엉망이 됩니다!</li></ul>
+<h3>2-2. 실무 꿀기능: <code>HandlerMethodArgumentResolver</code></h3>
+<p>컨트롤러마다 <code>@LoginUser Long memberId</code>처럼 <strong>현재 로그인한 회원 정보를 파라미터로 쏙 주입</strong>받고 싶다면? 스프링 MVC의 <strong><code>ArgumentResolver</code></strong>를 구현해 <code>WebMvcConfigurer.addArgumentResolvers()</code>에 등록하면, 컨트롤러가 HTTP 헤더나 세션을 직접 꺼내 보지 않아도 깔끔하게 파라미터로 받을 수 있습니다!</p>
+<hr/>
+<h2 id="ch05-h3">✅ 3. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li><strong>Filter</strong>는 서블릿 입구(전역 로깅/인코딩/보안), <strong>Interceptor</strong>는 스프링 MVC 내부(정교한 URL 패턴별 인증/권한 체크)에 사용한다.</li><li>실무 요청 추적 로깅은 <code>@Scope(&quot;request&quot;)</code> 대신 <strong><code>Filter + MDC</code> + <code>finally { MDC.clear(); }</code></strong>가 표준이다.</li><li>인터셉터의 <code>preHandle()</code>에서 <code>false</code>를 반환(또는 예외 throw)하면 컨트롤러가 실행되지 않고 즉시 차단된다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: HTTP 요청이 들어왔을 때 <code>Filter</code>, <code>DispatcherServlet</code>, <code>Interceptor</code>, <code>Controller</code> 4가지의 실행 순서는?</li><li><strong>Q2</strong>: <code>TraceIdFilter</code>에서 <code>MDC.clear()</code>를 <code>try</code> 블록 안이 아닌 <code>finally</code> 블록에 작성해야 하는 이유는?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><strong><code>Filter</code> → <code>DispatcherServlet</code> → <code>Interceptor</code> → <code>Controller</code></strong> 순서입니다.</li><li>컨트롤러 실행 중 <strong>예외(Exception)가 발생하더라도 반드시 <code>MDC.clear()</code>가 실행</strong>되어야 톰캣 스레드 풀의 다음 요청이 오염되지 않기 때문입니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch05" onclick="toggleDone('ch05')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch04')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">4강 입력값 검증과 전역 예외 처리</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch06')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">6강 JPA 시작과 영속성 컨텍스트</span></button></div></article><article id="sec-ch06" class="chapter" data-chapter="ch06" data-short="6강. JPA &amp; 영속성"><div class="section-pills"><a href="#ch06-h0" class="pill" onclick="scrollToId('ch06-h0'); return false;">왜 SQL을 직접 다 안 짜고 JPA를 쓸까?</a><a href="#ch06-h1" class="pill" onclick="scrollToId('ch06-h1'); return false;">`@Entity` 작성 필수 규칙 4가지 (초보자 체크리스트!)</a><a href="#ch06-h2" class="pill" onclick="scrollToId('ch06-h2'); return false;">🧪 직접 따라 치는 실습: H2 콘솔에서 자동 생성된 테이블 &amp; SQL 눈으로 확인하기</a><a href="#ch06-h3" class="pill pill-deep" onclick="scrollToId('ch06-h3'); return false;">🔥 3. 심화 (Deep Dive): JPA의 심장 — 영속성 컨텍스트(Persistence Context)</a><a href="#ch06-h4" class="pill" onclick="scrollToId('ch06-h4'); return false;">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>6강. 데이터베이스 연동과 JPA 시작 (<code>@Entity</code>와 영속성 컨텍스트)</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 지금까지 메모리 <code>HashMap</code>에 저장한 데이터는 서버를 끄면 전부 증발했습니다! 이제 <strong>JPA(ORM)</strong>를 도입해 자바 객체(<code>@Entity</code>)를 마치 자바 컬렉션에 넣듯 <strong>관계형 DB 테이블에 자동 저장·수정·조회</strong>합니다!</blockquote>
+<hr/>
+<h2 id="ch06-h0">1. 왜 SQL을 직접 다 안 짜고 JPA를 쓸까?</h2>
+<p>옛날 순수 JDBC 방식은 메뉴 하나 저장할 때도 <code>INSERT INTO menu ...</code>, <code>PreparedStatement</code>, <code>ResultSet</code> 매핑 코드를 수십 줄씩 직접 짜야 했습니다. 필드 하나(<code>calorie</code>)를 추가하면 SQL 10군데를 전부 고쳐야 했죠!</p>
+<p><strong>JPA (Java Persistence API)</strong>는 <strong>&quot;자바 객체 ↔ DB 테이블&quot;을 자동으로 통역해 주는 ORM(Object-Relational Mapping) 표준 기술</strong>입니다! (실제 구현체로 <strong>Hibernate</strong>가 기본 동작합니다.)</p>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart LR
+    JAVA[&quot;자바 엔티티 객체&lt;br/&gt;Menu(id=1, name=&#x27;아메리카노&#x27;, price=4500)&quot;] &lt;--&gt;|&quot;JPA (Hibernate)&lt;br/&gt;SQL 자동 생성 &amp; 매핑!&quot;| DB[&quot;DB 테이블 (MENU)&lt;br/&gt;| id | name | price |&quot;]">flowchart LR
+    JAVA[&quot;자바 엔티티 객체&lt;br/&gt;Menu(id=1, name=&#x27;아메리카노&#x27;, price=4500)&quot;] &lt;--&gt;|&quot;JPA (Hibernate)&lt;br/&gt;SQL 자동 생성 &amp; 매핑!&quot;| DB[&quot;DB 테이블 (MENU)&lt;br/&gt;| id | name | price |&quot;]</div></div></div>
+<hr/>
+<h2 id="ch06-h1">2. <code>@Entity</code> 작성 필수 규칙 4가지 (초보자 체크리스트!)</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">import</span> jakarta.persistence.*;
+<span class="tok-keyword">import</span> lombok.AccessLevel;
+<span class="tok-keyword">import</span> lombok.Getter;
+<span class="tok-keyword">import</span> lombok.NoArgsConstructor;
+
+<span class="tok-annotation">@Entity</span> <span class="tok-comment">// ✅ &quot;이 클래스는 DB 테이블과 매핑되는 JPA 엔티티입니다!&quot;</span>
+<span class="tok-annotation">@Getter</span>
+<span class="tok-annotation">@NoArgsConstructor</span>(access = AccessLevel.PROTECTED) <span class="tok-comment">// ⭐ JPA 필수: 기본 생성자! (외부 new 방지는 protected)</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> Menu {
+
+    <span class="tok-annotation">@Id</span> <span class="tok-comment">// ✅ 기본 키 (Primary Key)</span>
+    <span class="tok-annotation">@GeneratedValue</span>(strategy = GenerationType.IDENTITY) <span class="tok-comment">// ✅ DB가 알아서 1, 2, 3... 자동 번호 증가!</span>
+    <span class="tok-keyword">private</span> Long id;
+
+    <span class="tok-annotation">@Column</span>(nullable = <span class="tok-keyword">false</span>, length = <span class="tok-number">50</span>)
+    <span class="tok-keyword">private</span> String name;
+
+    <span class="tok-annotation">@Column</span>(nullable = <span class="tok-keyword">false</span>)
+    <span class="tok-keyword">private</span> <span class="tok-keyword">int</span> price;
+
+    <span class="tok-keyword">public</span> Menu(String name, <span class="tok-keyword">int</span> price) {
+        <span class="tok-keyword">this</span>.name = name;
+        <span class="tok-keyword">this</span>.price = price;
+    }
+
+    <span class="tok-comment">// ✅ Setter 대신 의미 있는 비즈니스 메서드!</span>
+    <span class="tok-keyword">public</span> <span class="tok-keyword">void</span> changePrice(<span class="tok-keyword">int</span> newPrice) {
+        <span class="tok-keyword">if</span> (newPrice &lt; <span class="tok-number">100</span>) <span class="tok-keyword">throw</span> <span class="tok-keyword">new</span> IllegalArgumentException(&quot;가격은 100원 이상이어야 합니다.&quot;);
+        <span class="tok-keyword">this</span>.price = newPrice;
+    }
+}</code></pre></div>
+<h3>⚠️ 꼭 기억할 4가지</h3>
+<ol><li><strong><code>@Entity</code></strong>와 <strong><code>@Id</code></strong>는 필수!</li><li><strong>기본 생성자(<code>public</code> 또는 <code>protected</code>)</strong>가 반드시 있어야 함! <em>(JPA가 DB에서 데이터를 읽어 리플렉션으로 객체를 만들 때 기본 생성자를 호출하기 때문!)</em></li><li><code>@GeneratedValue(strategy = GenerationType.IDENTITY)</code>: MySQL의 <code>AUTO_INCREMENT</code>, H2 자동 증가와 매칭!</li><li>엔티티에는 무분별한 <code>@Setter</code>를 열지 말고 <code>changePrice()</code>처럼 <strong>의미 있는 변경 메서드</strong>만 두는 것이 정석입니다.</li></ol>
+<hr/>
+<h2 id="ch06-h2">🧪 직접 따라 치는 실습: H2 콘솔에서 자동 생성된 테이블 &amp; SQL 눈으로 확인하기</h2>
+<ol><li><code>README</code>에 안내한 <code>application.yml</code> 설정과 위 <code>Menu.java</code>를 작성한 뒤 <code>BeancafeWebApplication</code>을 실행합니다!</li><li>콘솔 로그에 Hibernate가 자동으로 날린 <strong><code>create table menu (...)</code></strong> SQL이 찍히는 걸 확인하세요!</li><li>브라우저에서 <strong><code>http://localhost:8080/h2-console</code></strong> 접속!<ul><li><strong>JDBC URL</strong>: <code>jdbc:h2:mem:beancafe</code> (⚠️ <code>application.yml</code>과 똑같이 입력!)</li><li><strong>User Name</strong>: <code>sa</code> / <strong>Password</strong>: <em>(비워두기)</em> → <strong>Connect</strong> 클릭!</li></ul></li><li>왼쪽 목록에 <strong><code>MENU</code> 테이블</strong>이 자동으로 만들어져 있으면 대성공! 🎉</li></ol>
+<hr/>
+<h2 id="ch06-h3" class="deep-dive-heading">🔥 3. 심화 (Deep Dive): JPA의 심장 — 영속성 컨텍스트(Persistence Context)</h2>
+<blockquote class="callout">💡 <strong>일상 비유: &#x27;트랜잭션 동안만 열리는 1차 장바구니(캐시)&#x27;</strong><br/>JPA는 <code>save()</code>나 <code>find()</code>를 호출할 때 매번 DB까지 왕복하지 않고, <strong>영속성 컨텍스트(EntityManager 내부 장바구니)</strong>에 엔티티를 먼저 담아 관리합니다!</blockquote>
+<p>이 장바구니 덕분에 마법 같은 <strong>3가지 기능</strong>이 공짜로 동작합니다:</p>
+<ol><li><strong>1차 캐시 (같은 ID 두 번 조회 시 SQL 1번만!)</strong>:<ul><li>한 트랜잭션 안에서 <code>findById(1L)</code>을 두 번 부르면, 첫 번째만 DB에서 가져와 장바구니에 넣고 두 번째는 <strong>DB에 안 가고 장바구니에서 바로 꺼내 줍니다!</strong></li></ul></li><li><strong>쓰기 지연 (SQL 모아서 한 번에 전송)</strong>:<ul><li><code>save(menu1)</code>, <code>save(menu2)</code>를 하면 바로 DB에 안 쏘고 장바구니에 모아뒀다가, <strong>트랜잭션이 커밋되는 순간 한꺼번에 <code>INSERT</code> SQL을 전송</strong>합니다! <em>(단, <code>IDENTITY</code> 전략은 DB에 넣어야 ID를 알 수 있어 <code>save</code> 시점에 즉시 <code>INSERT</code>됨)</em></li></ul></li><li><strong>⭐ 변경 감지 (Dirty Checking — <code>update()</code> 메서드가 없는 이유!)</strong>:<ul><li>JPA에는 <code>repository.update(menu)</code> 같은 메서드가 없습니다!</li><li>트랜잭션 안에서 조회한 엔티티의 값을 <code>menu.changePrice(5500);</code>으로 <strong>자바 객체 값만 바꾸면</strong>, 트랜잭션 종료 시 JPA가 <strong>최초 스냅샷과 비교해 바뀐 것을 감지하고 자동으로 <code>UPDATE menu SET price=5500 WHERE id=1</code> SQL을 날려줍니다!!</strong></li></ul></li></ol>
+<hr/>
+<h2 id="ch06-h4">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li>JPA(ORM)는 <code>@Entity</code> 자바 객체와 DB 테이블을 자동으로 매핑하고 SQL을 생성해 준다.</li><li><code>@Entity</code> 클래스에는 <strong><code>@Id</code></strong>와 <strong><code>protected</code> 이상의 기본 생성자</strong>가 반드시 필요하다.</li><li>영속성 컨텍스트의 <strong>변경 감지(Dirty Checking)</strong> 덕분에, 트랜잭션 안에서 엔티티 값만 바꾸면 <code>UPDATE</code> SQL이 자동으로 실행된다!</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>@Entity</code> 클래스에 <code>@NoArgsConstructor(access = AccessLevel.PROTECTED)</code>를 꼭 붙여주는 이유는?</li><li><strong>Q2</strong>: JPA에서 데이터를 수정할 때 <code>update()</code> 메서드를 따로 호출하지 않아도 DB에 <code>UPDATE</code> SQL이 날아가는 기능을 무엇이라고 부르는가?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li>JPA(Hibernate)가 DB 조회 결과를 엔티티 객체로 복원할 때 <strong>기본 생성자가 필수</strong>이며, <code>protected</code>로 제한하면 JPA는 쓸 수 있으면서도 개발자가 실수로 빈 <code>new Menu()</code>를 호출하는 것을 막을 수 있기 때문입니다.</li><li><strong>변경 감지 (Dirty Checking)</strong>입니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch06" onclick="toggleDone('ch06')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch05')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">5강 필터·인터셉터와 MDC 로깅</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch07')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">7강 Spring Data JPA와 연관관계</span></button></div></article><article id="sec-ch07" class="chapter" data-chapter="ch07" data-short="7강. Data JPA &amp; N+1"><div class="section-pills"><a href="#ch07-h0" class="pill" onclick="scrollToId('ch07-h0'); return false;">구현 클래스 없이 끝나는 마법: `JpaRepository`</a><a href="#ch07-h1" class="pill" onclick="scrollToId('ch07-h1'); return false;">연관관계 핵심: 회원(`Member`)과 주문(`CafeOrder`) 연결하기</a><a href="#ch07-h2" class="pill" onclick="scrollToId('ch07-h2'); return false;">🧪 직접 따라 치는 실습: 연관관계 저장 &amp; `JpaRepository` 조회 테스트</a><a href="#ch07-h3" class="pill pill-deep" onclick="scrollToId('ch07-h3'); return false;">🔥 3. 심화 (Deep Dive): 지연 로딩(`LAZY`)과 악명 높은 &#x27;N+1 문제&#x27; 1분 이해!</a><a href="#ch07-h4" class="pill" onclick="scrollToId('ch07-h4'); return false;">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>7강. Spring Data JPA와 연관관계 핵심</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: <strong>Spring Data JPA</strong>는 <code>JpaRepository</code> 인터페이스 딱 3줄만 적으면 구현 클래스를 스프링이 자동 생성해 CRUD를 끝내줍니다! 여기에 실무에서 가장 중요한 <strong><code>@ManyToOne(fetch = FetchType.LAZY)</code></strong>와 <strong>N+1 문제 해결법</strong>까지 완벽히 잡습니다.</blockquote>
+<hr/>
+<h2 id="ch07-h0">1. 구현 클래스 없이 끝나는 마법: <code>JpaRepository</code></h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">import</span> org.springframework.data.jpa.repository.JpaRepository;
+<span class="tok-keyword">import</span> java.util.List;
+
+<span class="tok-comment">// ✅ 구현 클래스를 만들 필요가 전혀 없습니다! 스프링이 실행 시점에 프록시 구현체를 자동 생성해 빈으로 등록!</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">interface</span> MenuRepository <span class="tok-keyword">extends</span> JpaRepository&lt;Menu, Long&gt; {
+
+    <span class="tok-comment">// ⭐ 메서드 이름만 규칙대로 지으면 SQL을 자동 생성! (쿼리 메서드)</span>
+    <span class="tok-comment">// -&gt; SELECT * FROM menu WHERE name LIKE &#x27;%keyword%&#x27;</span>
+    List&lt;Menu&gt; findByNameContaining(String keyword);
+
+    <span class="tok-comment">// -&gt; SELECT * FROM menu WHERE price &lt;= ?</span>
+    List&lt;Menu&gt; findByPriceLessThanEqual(<span class="tok-keyword">int</span> maxPrice);
+}</code></pre></div>
+<ul><li><code>save()</code>, <code>findById()</code>, <code>findAll()</code>, <code>deleteById()</code>, <code>count()</code> 등 기본 CRUD 메서드는 전부 <strong>공짜로 자동 제공</strong>됩니다!</li></ul>
+<hr/>
+<h2 id="ch07-h1">2. 연관관계 핵심: 회원(<code>Member</code>)과 주문(<code>CafeOrder</code>) 연결하기</h2>
+<p>&quot;한 명의 회원(<code>1</code>)은 여러 건의 주문(<code>N</code>)을 할 수 있다!&quot; DB 테이블에서는 <strong><code>N</code>쪽(주문 테이블)이 외래 키(<code>member_id</code>)</strong>를 가집니다. JPA에서도 똑같이 <strong><code>CafeOrder</code>에 <code>@ManyToOne</code></strong>을 붙입니다!</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-annotation">@Entity</span>
+<span class="tok-annotation">@Getter</span>
+<span class="tok-annotation">@NoArgsConstructor</span>(access = AccessLevel.PROTECTED)
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> Member {
+    <span class="tok-annotation">@Id</span> <span class="tok-annotation">@GeneratedValue</span>(strategy = GenerationType.IDENTITY)
+    <span class="tok-keyword">private</span> Long id;
+    <span class="tok-keyword">private</span> String name;
+    <span class="tok-keyword">private</span> <span class="tok-keyword">int</span> point;
+
+    <span class="tok-keyword">public</span> Member(String name, <span class="tok-keyword">int</span> point) {
+        <span class="tok-keyword">this</span>.name = name;
+        <span class="tok-keyword">this</span>.point = point;
+    }
+
+    <span class="tok-keyword">public</span> <span class="tok-keyword">void</span> usePoint(<span class="tok-keyword">int</span> amount) {
+        <span class="tok-keyword">if</span> (<span class="tok-keyword">this</span>.point &lt; amount) <span class="tok-keyword">throw</span> <span class="tok-keyword">new</span> IllegalStateException(&quot;포인트가 부족합니다!&quot;);
+        <span class="tok-keyword">this</span>.point -= amount;
+    }
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-annotation">@Entity</span>
+<span class="tok-annotation">@Getter</span>
+<span class="tok-annotation">@NoArgsConstructor</span>(access = AccessLevel.PROTECTED)
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> CafeOrder { <span class="tok-comment">// 참고: SQL 예약어 &#x27;ORDER&#x27;와 충돌을 피하기 위해 테이블/클래스명을 CafeOrder로!</span>
+    <span class="tok-annotation">@Id</span> <span class="tok-annotation">@GeneratedValue</span>(strategy = GenerationType.IDENTITY)
+    <span class="tok-keyword">private</span> Long id;
+
+    <span class="tok-comment">// ⭐ 실무 절대 철칙: 모든 @ManyToOne / @OneToOne은 무조건 fetch = FetchType.LAZY!</span>
+    <span class="tok-annotation">@ManyToOne</span>(fetch = FetchType.LAZY)
+    <span class="tok-annotation">@JoinColumn</span>(name = &quot;member_id&quot;, nullable = <span class="tok-keyword">false</span>)
+    <span class="tok-keyword">private</span> Member member;
+
+    <span class="tok-keyword">private</span> String menuName;
+    <span class="tok-keyword">private</span> <span class="tok-keyword">int</span> totalPrice;
+
+    <span class="tok-keyword">public</span> CafeOrder(Member member, String menuName, <span class="tok-keyword">int</span> totalPrice) {
+        <span class="tok-keyword">this</span>.member = member;
+        <span class="tok-keyword">this</span>.menuName = menuName;
+        <span class="tok-keyword">this</span>.totalPrice = totalPrice;
+    }
+}</code></pre></div>
+<blockquote class="callout callout-warn">⚠️ <strong>초보자 주의</strong>: 클래스 이름을 <code>Order</code>로 만들면 SQL의 <code>ORDER BY</code> 예약어와 충돌해 테이블 생성 시 에러가 납니다! 실무에서는 <code>@Table(name = &quot;orders&quot;)</code> 또는 <code>CafeOrder</code>처럼 예약어를 피해 이름을 짓습니다.</blockquote>
+<hr/>
+<h2 id="ch07-h2">🧪 직접 따라 치는 실습: 연관관계 저장 &amp; <code>JpaRepository</code> 조회 테스트</h2>
+<blockquote class="callout">📁 파일 위치: <code>src/test/java/com/beancafe/web/order/CafeOrderRepositoryTest.java</code></blockquote>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.order;
+
+<span class="tok-keyword">import</span> com.beancafe.web.member.Member;
+<span class="tok-keyword">import</span> com.beancafe.web.member.MemberRepository;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.DisplayName;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.Test;
+<span class="tok-keyword">import</span> org.springframework.beans.factory.annotation.Autowired;
+<span class="tok-keyword">import</span> org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+
+<span class="tok-keyword">import</span> <span class="tok-keyword">static</span> org.assertj.core.api.Assertions.assertThat;
+
+<span class="tok-annotation">@DataJpaTest</span> <span class="tok-comment">// JPA 관련 빈 + 인메모리 H2 DB만 빠르게 띄우는 슬라이스 테스트!</span>
+<span class="tok-keyword">class</span> CafeOrderRepositoryTest {
+
+    <span class="tok-annotation">@Autowired</span> MemberRepository memberRepository;
+    <span class="tok-annotation">@Autowired</span> CafeOrderRepository orderRepository;
+
+    <span class="tok-annotation">@Test</span>
+    <span class="tok-annotation">@DisplayName</span>(&quot;회원과 주문을 연관관계로 저장하고 조회한다&quot;)
+    <span class="tok-keyword">void</span> saveAndFindOrder() {
+        <span class="tok-comment">// given</span>
+        Member member = memberRepository.save(<span class="tok-keyword">new</span> Member(&quot;김단골&quot;, <span class="tok-number">10000</span>));
+        CafeOrder savedOrder = orderRepository.save(<span class="tok-keyword">new</span> CafeOrder(member, &quot;아이스 아메리카노&quot;, <span class="tok-number">4500</span>));
+
+        <span class="tok-comment">// when</span>
+        CafeOrder found = orderRepository.findById(savedOrder.getId()).orElseThrow();
+
+        <span class="tok-comment">// then</span>
+        assertThat(found.getMenuName()).isEqualTo(&quot;아이스 아메리카노&quot;);
+        assertThat(found.getMember().getName()).isEqualTo(&quot;김단골&quot;);
+    }
+}</code></pre></div>
+<hr/>
+<h2 id="ch07-h3" class="deep-dive-heading">🔥 3. 심화 (Deep Dive): 지연 로딩(<code>LAZY</code>)과 악명 높은 &#x27;N+1 문제&#x27; 1분 이해!</h2>
+<h3>3-1. 왜 무조건 <code>fetch = FetchType.LAZY</code>를 써야 할까?</h3>
+<ul><li><code>@ManyToOne</code>의 기본값은 <strong><code>EAGER</code>(즉시 로딩)</strong>입니다! 주문을 1건만 조회해도 내가 쓰지도 않을 <code>Member</code> 정보까지 무조건 JOIN해서 끌고 오므로 성능이 망가집니다.</li><li><strong><code>LAZY</code>(지연 로딩)</strong>를 붙이면:<ol><li><code>orderRepository.findById(1L)</code>을 호출할 때는 <strong><code>CafeOrder</code>만 딱 조회</strong>하고, <code>order.member</code> 자리에는 <strong>가짜 프록시 객체(기본편 9강 원리!)</strong>를 끼워둡니다.</li><li>나중에 실제로 <code>order.getMember().getName()</code>을 부르는 순간에만 <code>SELECT * FROM member WHERE id = ?</code>를 실행합니다!</li></ol></li></ul>
+<h3>3-2. 면접 1순위: N+1 문제란? (초쉬운 비유!)</h3>
+<blockquote class="callout"><strong>상황</strong>: 주문 목록 10건(<code>findAll()</code>)을 화면에 뿌리면서 각 주문의 <strong>주문자 이름(<code>order.getMember().getName()</code>)</strong>을 출력합니다!</blockquote>
+<ul><li><strong>벌어지는 일 (N+1 쿼리 폭발 💥)</strong>:<ul><li>① <code>findAll()</code>로 주문 10건을 가져오는 SQL <strong>1번</strong> 실행!</li><li>② <code>for</code>문을 돌며 <code>order.getMember().getName()</code>을 부를 때마다 회원 조회 SQL이 <strong>10번(N번)</strong> 추가로 날아감!</li><li>주문이 1,000건이면 <strong>SQL이 1,001번</strong> 날아가며 DB가 뻗어버립니다!</li></ul></li></ul>
+<h3>✅ 초간단 해결책: JPQL <code>JOIN FETCH</code> (한 방 쿼리!)</h3>
+<p>Repository에 메서드 하나만 추가하면 <strong>주문 + 회원을 단 1번의 SQL JOIN</strong>으로 싹 가져옵니다!</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">public</span> <span class="tok-keyword">interface</span> CafeOrderRepository <span class="tok-keyword">extends</span> JpaRepository&lt;CafeOrder, Long&gt; {
+    <span class="tok-annotation">@Query</span>(&quot;select o from CafeOrder o join fetch o.member&quot;)
+    List&lt;CafeOrder&gt; findAllWithMember(); <span class="tok-comment">// ✅ 주문이 1,000건이어도 SQL 딱 1번!</span>
+}</code></pre></div>
+<hr/>
+<h2 id="ch07-h4">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li><code>JpaRepository&lt;엔티티, ID타입&gt;</code>을 상속받으면 구현체 없이 기본 CRUD와 쿼리 메서드가 자동 생성된다.</li><li>모든 <code>@ManyToOne</code>, <code>@OneToOne</code> 연관관계는 반드시 <strong><code>fetch = FetchType.LAZY</code></strong>로 설정한다.</li><li>목록 조회 시 연관 엔티티까지 함께 써야 한다면 <strong><code>JOIN FETCH</code></strong>로 N+1 문제를 해결한다!</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>@ManyToOne</code>의 기본 <code>fetch</code> 전략은 <code>LAZY</code>인가, <code>EAGER</code>인가?</li><li><strong>Q2</strong>: 주문 50건을 조회한 뒤 각 주문의 회원 이름을 출력했더니 총 51번의 SELECT 쿼리가 실행되었다. 이 현상의 이름과 가장 대표적인 해결법은?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><strong><code>EAGER</code>(즉시 로딩)</strong>입니다! 그래서 실무에서는 모든 <code>@ManyToOne</code>에 반드시 수동으로 <code>fetch = FetchType.LAZY</code>를 명시해야 합니다.</li><li><strong>N+1 문제</strong>이며, JPQL의 <strong><code>JOIN FETCH</code></strong> (또는 <code>@EntityGraph</code>)를 사용해 1번의 조인 쿼리로 함께 조회하여 해결합니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch07" onclick="toggleDone('ch07')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch06')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">6강 JPA 시작과 영속성 컨텍스트</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch08')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">8강 @Transactional 완전 정복</span></button></div></article><article id="sec-ch08" class="chapter" data-chapter="ch08" data-short="8강. @Transactional"><div class="section-pills"><a href="#ch08-h0" class="pill" onclick="scrollToId('ch08-h0'); return false;">트랜잭션이 왜 필요할까? (원자성: All or Nothing)</a><a href="#ch08-h1" class="pill" onclick="scrollToId('ch08-h1'); return false;">`@Transactional` 기본 사용법 &amp; `readOnly = true` 꿀팁</a><a href="#ch08-h2" class="pill" onclick="scrollToId('ch08-h2'); return false;">🧪 직접 따라 치는 실습: 주문 실패 시 포인트 자동 롤백 눈으로 확인하기</a><a href="#ch08-h3" class="pill pill-deep" onclick="scrollToId('ch08-h3'); return false;">🔥 3. 심화 (Deep Dive): `@Transactional` 프록시 동작과 실무 대형 함정 TOP 3!</a><a href="#ch08-h4" class="pill" onclick="scrollToId('ch08-h4'); return false;">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>8강. 트랜잭션(<code>@Transactional</code>) 완전 정복</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 손님이 포인트 4,500원을 차감하고 커피를 주문하는 도중에 갑자기 서버 에러가 터졌다면? <strong>포인트 차감도 없던 일로 되돌려야(Rollback)</strong> 합니다! <strong>&quot;모두 성공(Commit)하거나, 모두 취소(Rollback)한다&quot;</strong>를 애노테이션 하나로 보장하는 것이 바로 <strong><code>@Transactional</code></strong>입니다!</blockquote>
+<hr/>
+<h2 id="ch08-h0">1. 트랜잭션이 왜 필요할까? (원자성: All or Nothing)</h2>
+<h3>💸 일상 비유: 카페 포인트 결제</h3>
+<p>주문 메서드 안에 DB 작업 2개가 들어 있습니다:</p>
+<ol><li><code>member.usePoint(4500)</code> → <strong>회원 포인트 4,500원 차감</strong> (성공!)</li><li><code>orderRepository.save(order)</code> → <strong>주문 저장 중 💥 예외 발생!</strong></li></ol>
+<ul><li><strong>트랜잭션이 없으면</strong>: 주문은 실패했는데 <strong>손님 포인트만 4,500원 증발</strong>하는 대참사 발생!</li><li><strong><code>@Transactional</code>을 붙이면</strong>: 2번에서 예외가 터지는 순간 스프링이 <strong>1번 포인트 차감까지 통째로 자동 롤백(원상 복구)</strong>해 줍니다!</li></ul>
+<hr/>
+<h2 id="ch08-h1">2. <code>@Transactional</code> 기본 사용법 &amp; <code>readOnly = true</code> 꿀팁</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.order;
+
+<span class="tok-keyword">import</span> com.beancafe.web.member.Member;
+<span class="tok-keyword">import</span> com.beancafe.web.member.MemberRepository;
+<span class="tok-keyword">import</span> lombok.RequiredArgsConstructor;
+<span class="tok-keyword">import</span> org.springframework.stereotype.Service;
+<span class="tok-keyword">import</span> org.springframework.transaction.annotation.Transactional;
+
+<span class="tok-keyword">import</span> java.util.List;
+
+<span class="tok-annotation">@Service</span>
+<span class="tok-annotation">@RequiredArgsConstructor</span>
+<span class="tok-annotation">@Transactional</span>(readOnly = <span class="tok-keyword">true</span>) <span class="tok-comment">// ✅ 클래스 기본은 &#x27;읽기 전용&#x27;으로 설정 (조회 성능 최적화!)</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> CafeOrderService {
+
+    <span class="tok-keyword">private</span> <span class="tok-keyword">final</span> MemberRepository memberRepository;
+    <span class="tok-keyword">private</span> <span class="tok-keyword">final</span> CafeOrderRepository orderRepository;
+
+    <span class="tok-comment">// ✅ 쓰기(등록/수정/삭제) 메서드에만 @Transactional 덮어쓰기 (readOnly = false)</span>
+    <span class="tok-annotation">@Transactional</span>
+    <span class="tok-keyword">public</span> Long placeOrder(Long memberId, String menuName, <span class="tok-keyword">int</span> price, <span class="tok-keyword">boolean</span> forceFail) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -&gt; <span class="tok-keyword">new</span> IllegalArgumentException(&quot;회원 없음&quot;));
+
+        <span class="tok-comment">// 1. 포인트 차감 (JPA 변경 감지로 UPDATE 예약!)</span>
+        member.usePoint(price);
+
+        <span class="tok-comment">// 2. 도중에 장애 발생 시뮬레이션!</span>
+        <span class="tok-keyword">if</span> (forceFail) {
+            <span class="tok-keyword">throw</span> <span class="tok-keyword">new</span> RuntimeException(&quot;결제 서버 통신 장애 발생!&quot;);
+        }
+
+        <span class="tok-comment">// 3. 주문 저장</span>
+        CafeOrder saved = orderRepository.save(<span class="tok-keyword">new</span> CafeOrder(member, menuName, price));
+        <span class="tok-keyword">return</span> saved.getId();
+    }
+
+    <span class="tok-comment">// 클래스의 @Transactional(readOnly = true) 자동 적용!</span>
+    <span class="tok-keyword">public</span> List&lt;CafeOrder&gt; findAllOrders() {
+        <span class="tok-keyword">return</span> orderRepository.findAllWithMember();
+    }
+}</code></pre></div>
+<h3>⚡ <code>@Transactional(readOnly = true)</code>가 왜 좋을까?</h3>
+<ol><li>JPA가 조회한 엔티티의 <strong>변경 감지(Dirty Checking) 스냅샷을 만들지 않아 메모리와 CPU를 절약</strong>합니다.</li><li>실무에서 <strong>쓰기 DB(Master)와 읽기 DB(Replica)를 분리</strong>했을 때, <code>readOnly = true</code> 메서드는 자동으로 읽기 전용 DB로 트래픽을 분산시킬 수 있습니다!</li></ol>
+<hr/>
+<h2 id="ch08-h2">🧪 직접 따라 치는 실습: 주문 실패 시 포인트 자동 롤백 눈으로 확인하기</h2>
+<blockquote class="callout">📁 파일 위치: <code>src/test/java/com/beancafe/web/order/CafeOrderServiceTest.java</code></blockquote>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.order;
+
+<span class="tok-keyword">import</span> com.beancafe.web.member.Member;
+<span class="tok-keyword">import</span> com.beancafe.web.member.MemberRepository;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.DisplayName;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.Test;
+<span class="tok-keyword">import</span> org.springframework.beans.factory.annotation.Autowired;
+<span class="tok-keyword">import</span> org.springframework.boot.test.context.SpringBootTest;
+
+<span class="tok-keyword">import</span> <span class="tok-keyword">static</span> org.assertj.core.api.Assertions.assertThat;
+<span class="tok-keyword">import</span> <span class="tok-keyword">static</span> org.assertj.core.api.Assertions.assertThatThrownBy;
+
+<span class="tok-annotation">@SpringBootTest</span>
+<span class="tok-keyword">class</span> CafeOrderServiceTest {
+
+    <span class="tok-annotation">@Autowired</span> MemberRepository memberRepository;
+    <span class="tok-annotation">@Autowired</span> CafeOrderService orderService;
+
+    <span class="tok-annotation">@Test</span>
+    <span class="tok-annotation">@DisplayName</span>(&quot;주문 도중 예외가 발생하면 차감되었던 회원 포인트가 원래대로 롤백된다!&quot;)
+    <span class="tok-keyword">void</span> rollbackPointWhenOrderFails() {
+        <span class="tok-comment">// given: 포인트 10,000원 가진 회원 저장</span>
+        Member saved = memberRepository.save(<span class="tok-keyword">new</span> Member(&quot;이단골&quot;, <span class="tok-number">10000</span>));
+
+        <span class="tok-comment">// when: 주문 도중 강제로 RuntimeException 발생!</span>
+        assertThatThrownBy(() -&gt;
+                orderService.placeOrder(saved.getId(), &quot;카페라떼&quot;, <span class="tok-number">5000</span>, <span class="tok-keyword">true</span>)
+        ).isInstanceOf(RuntimeException.<span class="tok-keyword">class</span>);
+
+        <span class="tok-comment">// then: DB에서 다시 조회해도 포인트가 5,000원이 아니라 그대로 10,000원! (롤백 성공!)</span>
+        Member afterFail = memberRepository.findById(saved.getId()).orElseThrow();
+        System.out.println(&quot;롤백 후 포인트 = &quot; + afterFail.getPoint());
+        assertThat(afterFail.getPoint()).isEqualTo(<span class="tok-number">10000</span>);
+    }
+}</code></pre></div>
+<hr/>
+<h2 id="ch08-h3" class="deep-dive-heading">🔥 3. 심화 (Deep Dive): <code>@Transactional</code> 프록시 동작과 실무 대형 함정 TOP 3!</h2>
+<p>기본편 9강에서 배운 <strong>프록시(가짜 대역)</strong>가 여기서 그대로 등장합니다! 스프링은 <code>@Transactional</code>이 붙은 서비스 빈을 <strong>CGLIB 프록시로 감싸서</strong>, 메서드 실행 전에 <code>트랜잭션 시작</code> → 실행 후 성공이면 <code>커밋</code>, 예외면 <code>롤백</code> 코드를 대신 실행해 줍니다!</p>
+<div class="mermaid-card"><div class="mermaid-label">📊 다이어그램 (좌우 스크롤 가능)</div><div class="mermaid-scroll"><div class="mermaid" data-source="flowchart LR
+    CTRL[&quot;OrderController&quot;] --&gt; PROXY[&quot;CafeOrderService$$CGLIB (프록시)&lt;br/&gt;1. 트랜잭션 시작&lt;br/&gt;3. 커밋 또는 롤백!&quot;]
+    PROXY --&gt;|&quot;2. 진짜 메서드 호출&quot;| REAL[&quot;진짜 CafeOrderService.placeOrder()&quot;]">flowchart LR
+    CTRL[&quot;OrderController&quot;] --&gt; PROXY[&quot;CafeOrderService$$CGLIB (프록시)&lt;br/&gt;1. 트랜잭션 시작&lt;br/&gt;3. 커밋 또는 롤백!&quot;]
+    PROXY --&gt;|&quot;2. 진짜 메서드 호출&quot;| REAL[&quot;진짜 CafeOrderService.placeOrder()&quot;]</div></div></div>
+<p>이 프록시 원리 때문에 <strong>실무에서 99% 한 번은 밟는 함정 3가지</strong>가 생깁니다:</p>
+<h3>함정 1: 💥 내부 호출 (Self-Invocation) — 트랜잭션이 아예 안 먹힘!</h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">public</span> <span class="tok-keyword">void</span> outer() {
+    <span class="tok-keyword">this</span>.inner(); <span class="tok-comment">// ❌ 프록시를 안 거치고 &#x27;진짜 자기 자신(this)&#x27;을 직접 호출 -&gt; @Transactional 무시됨!!</span>
+}
+
+<span class="tok-annotation">@Transactional</span>
+<span class="tok-keyword">public</span> <span class="tok-keyword">void</span> inner() { ... }</code></pre></div>
+<ul><li><strong>해결</strong>: 트랜잭션이 필요한 <code>inner()</code>를 <strong>별도 서비스 클래스로 분리</strong>해서 주입받아 호출하세요!</li></ul>
+<h3>함정 2: 💥 <code>Checked Exception</code>은 기본으로 롤백되지 않는다!</h3>
+<ul><li>스프링 <code>@Transactional</code>은 <strong><code>RuntimeException</code>과 <code>Error</code>일 때만 자동 롤백</strong>하고, <code>IOException</code> 같은 Checked 예외는 기본으로 <strong>커밋</strong>해 버립니다!</li><li><strong>해결</strong>: 커스텀 예외는 <code>RuntimeException</code>을 상속하거나, Checked 예외도 롤백해야 한다면 <code>@Transactional(rollbackFor = Exception.class)</code>를 명시하세요!</li></ul>
+<h3>함정 3: 💥 <code>private</code> 메서드에는 <code>@Transactional</code>이 동작하지 않는다!</h3>
+<ul><li>CGLIB 프록시는 클래스를 상속해서 메서드를 오버라이딩해야 하므로, <strong><code>private</code> 메서드는 오버라이딩 불가 → 트랜잭션 무시!</strong> 반드시 <code>public</code> 메서드에 붙이세요!</li></ul>
+<hr/>
+<h2 id="ch08-h4">✅ 4. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li><code>@Transactional</code>은 내부 DB 작업이 <strong>모두 성공(Commit)하거나, 예외 시 모두 취소(Rollback)</strong>되도록 보장한다.</li><li>클래스에 <code>@Transactional(readOnly = true)</code>, 쓰기 메서드에만 <code>@Transactional</code>을 붙이는 것이 실무 정석이다.</li><li>프록시 방식이므로 <strong>내부 호출(<code>this.method()</code>), <code>private</code> 메서드, Checked Exception</strong> 3가지 함정을 반드시 주의해야 한다!</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: 서비스 클래스 안에서 트랜잭션이 없는 <code>methodA()</code>가 같은 클래스의 <code>@Transactional</code>이 붙은 <code>methodB()</code>를 직접 호출(<code>this.methodB()</code>)하면 트랜잭션이 적용될까?</li><li><strong>Q2</strong>: 조회 전용 서비스 메서드에 <code>@Transactional(readOnly = true)</code>를 붙이면 어떤 이점이 있는가?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><strong>적용되지 않습니다!</strong> 스프링 AOP 프록시를 거치지 않고 실제 객체(<code>this</code>)의 메서드를 직접 호출하기 때문입니다(Self-Invocation 함정).</li><li>JPA가 변경 감지용 스냅샷을 만들지 않아 <strong>성능·메모리가 최적화</strong>되며, Master/Replica DB 구조에서 <strong>읽기 전용 DB로 자동 라우팅</strong>할 수 있습니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch08" onclick="toggleDone('ch08')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch07')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">7강 Spring Data JPA와 연관관계</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch09')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">9강 실전 테스트 전략</span></button></div></article><article id="sec-ch09" class="chapter" data-chapter="ch09" data-short="9강. 실전 테스트"><div class="section-pills"><a href="#ch09-h0" class="pill" onclick="scrollToId('ch09-h0'); return false;">스프링 테스트 4가지 종류 한눈에 비교</a><a href="#ch09-h1" class="pill" onclick="scrollToId('ch09-h1'); return false;">🧪 직접 따라 치는 실습: `MockMvc`로 컨트롤러 &amp; `@Valid` 검증 자동화</a><a href="#ch09-h2" class="pill pill-deep" onclick="scrollToId('ch09-h2'); return false;">🔥 2. 심화 (Deep Dive): 테스트 피라미드와 `@Transactional` 테스트 함정</a><a href="#ch09-h3" class="pill" onclick="scrollToId('ch09-h3'); return false;">✅ 3. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>9강. 실전 테스트 전략 (단위 · 슬라이스 · 통합 테스트)</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: 매번 서버를 켜서 <code>curl</code>이나 Postman으로 손으로 확인하면 100개 API가 쌓였을 때 감당이 안 됩니다! <strong>상황에 맞는 테스트 도구 3가지(Mockito 단위 테스트 · <code>@WebMvcTest</code> · <code>@DataJpaTest</code> / <code>@SpringBootTest</code>)</strong>를 골라 쓰는 실전 전략을 익힙니다.</blockquote>
+<hr/>
+<h2 id="ch09-h0">1. 스프링 테스트 4가지 종류 한눈에 비교</h2>
+<div class="table-wrap"><table><thead><tr><th>테스트 종류</th><th>어노테이션</th><th>띄우는 범위</th><th>실행 속도</th><th>언제 쓰나요?</th></tr></thead><tbody><tr><td><strong>순수 단위 테스트</strong></td><td><code>@ExtendWith(MockitoExtension.class)</code></td><td>스프링 안 띄움! (순수 자바)</td><td>⚡ 0.05초</td><td>비즈니스 로직·도메인 규칙 빠르게 검증</td></tr><tr><td><strong>웹 슬라이스 테스트</strong></td><td><code>@WebMvcTest(MenuController.class)</code></td><td>컨트롤러 + <code>@Valid</code> + 예외 핸들러만!</td><td>🟢 0.5초</td><td>API URL, JSON 직렬화, <code>@Valid</code> 400 응답 검증</td></tr><tr><td><strong>JPA 슬라이스 테스트</strong></td><td><code>@DataJpaTest</code></td><td>Repository + H2 DB만!</td><td>🟢 0.8초</td><td>쿼리 메서드, <code>JOIN FETCH</code> SQL 정확성 검증</td></tr><tr><td><strong>통합 테스트</strong></td><td><code>@SpringBootTest</code></td><td>앱 전체 빈 전부 실행!</td><td>🐢 3~5초</td><td>핵심 시나리오(트랜잭션 롤백 등) 끝까지 검증</td></tr></tbody></table></div>
+<hr/>
+<h2 id="ch09-h1">🧪 직접 따라 치는 실습: <code>MockMvc</code>로 컨트롤러 &amp; <code>@Valid</code> 검증 자동화</h2>
+<p>서버를 8080 포트로 직접 띄우지 않고도, <strong>가짜 HTTP 요청(<code>MockMvc</code>)</strong>을 쏴서 상태 코드(<code>201</code>, <code>400</code>)와 JSON 응답 필드를 자동으로 검증해 봅시다!</p>
+<blockquote class="callout">📁 파일 위치: <code>src/test/java/com/beancafe/web/menu/MenuControllerTest.java</code></blockquote>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-keyword">package</span> com.beancafe.web.menu;
+
+<span class="tok-keyword">import</span> com.fasterxml.jackson.databind.ObjectMapper;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.DisplayName;
+<span class="tok-keyword">import</span> org.junit.jupiter.api.Test;
+<span class="tok-keyword">import</span> org.springframework.beans.factory.annotation.Autowired;
+<span class="tok-keyword">import</span> org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+<span class="tok-keyword">import</span> org.springframework.http.MediaType;
+<span class="tok-keyword">import</span> org.springframework.test.web.servlet.MockMvc;
+
+<span class="tok-keyword">import</span> <span class="tok-keyword">static</span> org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+<span class="tok-keyword">import</span> <span class="tok-keyword">static</span> org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+<span class="tok-annotation">@WebMvcTest</span>(MenuController.<span class="tok-keyword">class</span>) <span class="tok-comment">// ✅ MenuController + GlobalExceptionHandler만 가볍게 로딩!</span>
+<span class="tok-keyword">class</span> MenuControllerTest {
+
+    <span class="tok-annotation">@Autowired</span> MockMvc mockMvc;           <span class="tok-comment">// 가짜 HTTP 요청 발사기!</span>
+    <span class="tok-annotation">@Autowired</span> ObjectMapper objectMapper; <span class="tok-comment">// 자바 객체 -&gt; JSON 문자열 변환기!</span>
+
+    <span class="tok-annotation">@Test</span>
+    <span class="tok-annotation">@DisplayName</span>(&quot;정상 메뉴 등록 요청 시 <span class="tok-number">201</span> Created와 생성된 JSON을 반환한다&quot;)
+    <span class="tok-keyword">void</span> createMenuSuccess() <span class="tok-keyword">throws</span> Exception {
+        MenuCreateRequest req = <span class="tok-keyword">new</span> MenuCreateRequest(&quot;아이스 아메리카노&quot;, <span class="tok-number">4500</span>);
+
+        mockMvc.perform(post(&quot;/api/menus&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())               <span class="tok-comment">// 201 확인!</span>
+                .andExpect(jsonPath(&quot;$.name&quot;).value(&quot;아이스 아메리카노&quot;))
+                .andExpect(jsonPath(&quot;$.price&quot;).value(<span class="tok-number">4500</span>));
+    }
+
+    <span class="tok-annotation">@Test</span>
+    <span class="tok-annotation">@DisplayName</span>(&quot;메뉴 이름이 비어있으면 <span class="tok-annotation">@Valid</span>가 차단해 <span class="tok-number">400</span> Bad Request를 반환한다&quot;)
+    <span class="tok-keyword">void</span> createMenuValidationFail() <span class="tok-keyword">throws</span> Exception {
+        MenuCreateRequest badReq = <span class="tok-keyword">new</span> MenuCreateRequest(&quot;   &quot;, -<span class="tok-number">100</span>);
+
+        mockMvc.perform(post(&quot;/api/menus&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badReq)))
+                .andExpect(status().isBadRequest())            <span class="tok-comment">// 400 확인!</span>
+                .andExpect(jsonPath(&quot;$.code&quot;).value(&quot;INVALID_INPUT&quot;));
+    }
+}</code></pre></div>
+<p><em>(참고: 만약 <code>MenuController</code>가 <code>MenuService</code>를 주입받도록 바꿨다면, <code>@WebMvcTest</code> 안에서 <code>@MockitoBean MenuService menuService;</code>로 가짜 서비스를 꽂아주면 됩니다!)</em></p>
+<hr/>
+<h2 id="ch09-h2" class="deep-dive-heading">🔥 2. 심화 (Deep Dive): 테스트 피라미드와 <code>@Transactional</code> 테스트 함정</h2>
+<h3>2-1. 테스트 피라미드 (왜 전부 <code>@SpringBootTest</code>로 짜면 안 될까?)</h3>
+<ul><li>프로젝트에 테스트가 300개인데 전부 <code>@SpringBootTest</code>면 테스트 한 번 돌리는 데 5분이 걸려 결국 아무도 테스트를 안 돌리게 됩니다!</li><li><strong>실무 황금 비율</strong>: <strong>빠른 순수 단위 테스트 (70%) + 슬라이스 테스트 <code>@WebMvcTest</code>/<code>@DataJpaTest</code> (20%) + 핵심 통합 테스트 <code>@SpringBootTest</code> (10%)</strong>!</li></ul>
+<h3>2-2. ⚠️ 테스트 메서드에 <code>@Transactional</code> 붙일 때 주의점!</h3>
+<ul><li>JUnit 테스트 메서드 위에 <code>@Transactional</code>을 붙이면 테스트가 끝난 뒤 DB를 자동으로 롤백해 줘서 편리합니다.</li><li><strong>함정</strong>: 테스트 전체가 하나의 트랜잭션으로 묶여 버리기 때문에, <strong>실제 서비스 코드에 <code>@Transactional</code>을 깜빡 빼먹었는데도 테스트가 거짓으로 통과해 버리는 사고</strong>가 날 수 있습니다!</li><li>그래서 8강 실습(<code>CafeOrderServiceTest</code>)처럼 트랜잭션 커밋/롤백 자체를 검증할 때는 테스트 메서드에 <code>@Transactional</code>을 붙이지 말고, <code>@AfterEach</code>에서 <code>deleteAll()</code>로 정리하는 것이 정확합니다.</li></ul>
+<hr/>
+<h2 id="ch09-h3">✅ 3. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li><strong>단위 테스트</strong>로 비즈니스 로직을 빠르게, <strong><code>@WebMvcTest</code> (<code>MockMvc</code>)</strong>로 API 입출력·검증을, <strong><code>@DataJpaTest</code></strong>로 DB 쿼리를 검증한다.</li><li><code>@SpringBootTest</code>는 전체를 띄워 느리므로 핵심 통합 시나리오에만 집중한다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1</strong>: <code>@WebMvcTest(MenuController.class)</code> 테스트를 돌렸는데 <code>MenuService</code> 빈을 찾을 수 없다는 에러가 났다. 어떻게 해결해야 할까?</li><li><strong>Q2</strong>: HTTP 서버를 직접 띄우지 않고 컨트롤러에 가짜 <code>GET</code>/<code>POST</code> 요청을 보내 응답 JSON까지 검증할 수 있는 스프링 테스트 도구는?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><code>@WebMvcTest</code>는 웹 계층만 띄우고 <code>@Service</code> 빈은 등록하지 않으므로, 테스트 클래스에 <strong><code>@MockitoBean</code> (구 <code>@MockBean</code>)으로 가짜 <code>MenuService</code>를 등록</strong>해 주어야 합니다.</li><li><strong><code>MockMvc</code></strong>입니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch09" onclick="toggleDone('ch09')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch08')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">8강 @Transactional 완전 정복</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch10')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">10강 인증·인가 기초 (세션 vs JWT)</span></button></div></article><article id="sec-ch10" class="chapter" data-chapter="ch10" data-short="10강. 인증·JWT 기초"><div class="section-pills"><a href="#ch10-h0" class="pill" onclick="scrollToId('ch10-h0'); return false;">인증(Authentication) vs 인가(Authorization)</a><a href="#ch10-h1" class="pill" onclick="scrollToId('ch10-h1'); return false;">로그인 상태를 유지하는 2가지 대표 방식: 세션 vs JWT</a><a href="#ch10-h2" class="pill" onclick="scrollToId('ch10-h2'); return false;">비밀번호는 절대 평문으로 DB에 저장하지 마라! (`BCrypt`)</a><a href="#ch10-h3" class="pill" onclick="scrollToId('ch10-h3'); return false;">🧪 직접 따라 치는 실습: 세션 기반 초간단 로그인 API + 인터셉터 인증 체크</a><a href="#ch10-h4" class="pill pill-deep" onclick="scrollToId('ch10-h4'); return false;">🔥 4. 심화 (Deep Dive): 실무 JWT 운영 공식 — Access Token + Refresh Token</a><a href="#ch10-h5" class="pill" onclick="scrollToId('ch10-h5'); return false;">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</a></div><div class="prose"><h1>10강. 인증·인가 기초 (세션 vs JWT &amp; 비밀번호 암호화)</h1>
+<blockquote class="callout"><strong>한 줄 요약</strong>: HTTP는 원래 요청이 끝나면 손님을 잊어버립니다(Stateless). <strong>&quot;이 요청이 로그인한 김단골 님이 보낸 게 맞는지(인증)&quot;</strong>를 유지하는 두 가지 대표 방식 — <strong>세션(Session)</strong>과 <strong>JWT(토큰)</strong>의 원리와 비밀번호 안전한 저장법을 명확히 정리합니다!</blockquote>
+<hr/>
+<h2 id="ch10-h0">1. 인증(Authentication) vs 인가(Authorization)</h2>
+<ul><li><strong>인증 (Authentication — 401)</strong>: <em>&quot;당신은 누구신가요?&quot;</em> → 아이디/비밀번호로 로그인 확인!</li><li><strong>인가 (Authorization — 403)</strong>: <em>&quot;당신에게 이 권한이 있나요?&quot;</em> → 일반 회원이 관리자 메뉴 삭제하려 할 때 차단!</li></ul>
+<hr/>
+<h2 id="ch10-h1">2. 로그인 상태를 유지하는 2가지 대표 방식: 세션 vs JWT</h2>
+<h3>🎫 일상 비유: 놀이공원 손목띠 vs VIP 출입증</h3>
+<div class="table-wrap"><table><thead><tr><th>비교 항목</th><th>세션(Session) + 쿠키 방식</th><th>JWT (JSON Web Token) 방식</th></tr></thead><tbody><tr><td><strong>비유</strong></td><td><strong>보관함 번호표(쿠키)</strong> — 서버 금고(세션)에 회원 정보를 보관하고 손님에겐 번호표만 줌</td><td><strong>위조 방지 도장이 찍힌 출입증(토큰)</strong> — 출입증 안에 회원 ID/권한이 적혀 있고 서버 비밀키로 서명!</td></tr><tr><td><strong>서버 메모리</strong></td><td>접속자가 늘면 서버(또는 Redis)에 세션 저장 공간 필요</td><td><strong>서버에 저장 안 함 (Stateless)</strong> → 서버가 여러 대로 늘어나도 확장 쉬움!</td></tr><tr><td><strong>강제 로그아웃</strong></td><td>서버에서 세션 지우면 <strong>즉시 강제 로그아웃 가능 ✅</strong></td><td>이미 발급된 토큰은 만료 전까지 취소가 까다로움 (→ 만료 시간을 짧게!)</td></tr><tr><td><strong>어디서 많이 쓰나?</strong></td><td>전통적 웹 사이트, 관리자 페이지</td><td><strong>모바일 앱(iOS/Android), SPA(React/Vue) + REST API ⭐</strong></td></tr></tbody></table></div>
+<h3>JWT 구조 (점 <code>.</code> 2개로 나뉜 3덩어리!)</h3>
+<p><code>Header(알고리즘) . Payload(회원ID, 만료시간) . Signature(비밀키 서명)</code></p>
+<blockquote class="callout callout-warn">⚠️ <strong>초보자 최대 착각 주의</strong>: <code>Payload</code>는 암호화가 아니라 단순 Base64 인코딩이라 <strong>누구나 열어볼 수 있습니다!</strong> 절대 비밀번호나 주민번호 같은 민감정보를 JWT 안에 넣으면 안 됩니다! <em>(서명 <code>Signature</code> 덕분에 누군가 내용을 변조하면 서버가 즉시 위조를 탐지합니다.)</em></blockquote>
+<hr/>
+<h2 id="ch10-h2">3. 비밀번호는 절대 평문으로 DB에 저장하지 마라! (<code>BCrypt</code>)</h2>
+<ul><li>❌ <code>member.password = &quot;123456&quot;;</code> → DB가 털리면 모든 회원 비밀번호가 그대로 노출!</li><li>✅ <strong>단방향 해시 암호화(<code>BCrypt</code>)</strong>:<ul><li>암호화는 되지만 <strong>원래 비밀번호로 복호화(되돌리기)는 수학적으로 불가능!</strong></li><li>로그인할 때는 사용자가 입력한 비밀번호를 똑같이 해시해서 DB의 해시값과 일치하는지(<code>matches</code>)만 비교합니다.</li><li>게다가 <code>BCrypt</code>는 매번 랜덤 소금(<strong>Salt</strong>)을 섞어 똑같은 <code>&quot;1234&quot;</code>도 매번 완전히 다른 암호문으로 저장해 안전합니다!</li></ul></li></ul>
+<hr/>
+<h2 id="ch10-h3">🧪 직접 따라 치는 실습: 세션 기반 초간단 로그인 API + 인터셉터 인증 체크</h2>
+<blockquote class="callout">5강에서 만든 인터셉터와 합쳐서, <strong>로그인한 손님만 <code>/api/orders</code>를 호출</strong>할 수 있게 연결해 봅시다!</blockquote>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-comment">// 1. 로그인 컨트롤러: LoginController.java</span>
+<span class="tok-keyword">package</span> com.beancafe.web.auth;
+
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpSession;
+<span class="tok-keyword">import</span> org.springframework.http.ResponseEntity;
+<span class="tok-keyword">import</span> org.springframework.web.bind.annotation.*;
+
+<span class="tok-keyword">import</span> java.util.Map;
+
+<span class="tok-annotation">@RestController</span>
+<span class="tok-annotation">@RequestMapping</span>(&quot;/api/auth&quot;)
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> LoginController {
+
+    <span class="tok-keyword">public</span> <span class="tok-keyword">record</span> LoginRequest(String username, String password) {}
+
+    <span class="tok-annotation">@PostMapping</span>(&quot;/login&quot;)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;Map&lt;String, String&gt;&gt; login(<span class="tok-annotation">@RequestBody</span> LoginRequest req,
+                                                     HttpServletRequest httpReq) {
+        <span class="tok-comment">// 실습용 간단 검증 (실무에서는 DB 조회 + BCryptPasswordEncoder.matches() 사용!)</span>
+        <span class="tok-keyword">if</span> (!&quot;beancafe&quot;.equals(req.username()) || !&quot;<span class="tok-number">1234</span>&quot;.equals(req.password())) {
+            <span class="tok-keyword">return</span> ResponseEntity.status(<span class="tok-number">401</span>).body(Map.of(&quot;message&quot;, &quot;아이디 또는 비밀번호가 틀렸습니다.&quot;));
+        }
+
+        <span class="tok-comment">// ✅ 세션 생성 후 로그인 사용자 이름 저장 -&gt; 브라우저는 JSESSIONID 쿠키 자동 보관!</span>
+        HttpSession session = httpReq.getSession(<span class="tok-keyword">true</span>);
+        session.setAttribute(&quot;LOGIN_USER&quot;, req.username());
+        <span class="tok-keyword">return</span> ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;로그인 성공!&quot;, &quot;user&quot;, req.username()));
+    }
+
+    <span class="tok-annotation">@PostMapping</span>(&quot;/logout&quot;)
+    <span class="tok-keyword">public</span> ResponseEntity&lt;Map&lt;String, String&gt;&gt; logout(HttpServletRequest httpReq) {
+        HttpSession session = httpReq.getSession(<span class="tok-keyword">false</span>);
+        <span class="tok-keyword">if</span> (session != <span class="tok-keyword">null</span>) session.invalidate(); <span class="tok-comment">// 세션 즉시 파기!</span>
+        <span class="tok-keyword">return</span> ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;로그아웃 완료&quot;));
+    }
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Java</span><button type="button" class="copy-btn" onclick="copyCode(this)">복사</button></div><pre><code><span class="tok-comment">// 2. 로그인 체크 인터셉터: LoginCheckInterceptor.java</span>
+<span class="tok-keyword">package</span> com.beancafe.web.auth;
+
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+<span class="tok-keyword">import</span> jakarta.servlet.http.HttpSession;
+<span class="tok-keyword">import</span> org.springframework.web.servlet.HandlerInterceptor;
+
+<span class="tok-keyword">public</span> <span class="tok-keyword">class</span> LoginCheckInterceptor <span class="tok-keyword">implements</span> HandlerInterceptor {
+
+    <span class="tok-annotation">@Override</span>
+    <span class="tok-keyword">public</span> <span class="tok-keyword">boolean</span> preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            <span class="tok-keyword">throws</span> Exception {
+        HttpSession session = request.getSession(<span class="tok-keyword">false</span>);
+        <span class="tok-keyword">if</span> (session == <span class="tok-keyword">null</span> || session.getAttribute(&quot;LOGIN_USER&quot;) == <span class="tok-keyword">null</span>) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); <span class="tok-comment">// 401!</span>
+            response.setContentType(&quot;application/json;charset=UTF-<span class="tok-number">8</span>&quot;);
+            response.getWriter().write(&quot;{\&quot;code\&quot;:\&quot;UNAUTHORIZED\&quot;,\&quot;message\&quot;:\&quot;로그인이 필요합니다.\&quot;}&quot;);
+            <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>; <span class="tok-comment">// ❌ 컨트롤러 진입 차단!</span>
+        }
+        <span class="tok-keyword">return</span> <span class="tok-keyword">true</span>; <span class="tok-comment">// ✅ 통과!</span>
+    }
+}</code></pre></div>
+<hr/>
+<h2 id="ch10-h4" class="deep-dive-heading">🔥 4. 심화 (Deep Dive): 실무 JWT 운영 공식 — Access Token + Refresh Token</h2>
+<p>실무에서 모바일 앱/프론트엔드에 JWT를 쓸 때는 토큰을 <strong>2개</strong>로 나눕니다:</p>
+<ol><li><strong>Access Token (단기 출입증 — 유효기간 15분~1시간)</strong>:<ul><li>모든 API 요청 헤더(<code>Authorization: Bearer &lt;token&gt;</code>)에 담아 보냅니다.</li><li>탈취당해도 30분 뒤 자동 만료되어 피해를 최소화합니다.</li></ul></li><li><strong>Refresh Token (재발급 교환권 — 유효기간 7~14일)</strong>:<ul><li>안전하게 <strong>HttpOnly 쿠키</strong>나 보안 저장소에 보관하고, 서버 DB/Redis에도 저장해 둡니다.</li><li>Access Token이 만료되면 Refresh Token으로 조용히 새 Access Token을 재발급받습니다! (강제 로그아웃 시 서버의 Refresh Token을 삭제!)</li></ul></li></ol>
+<hr/>
+<h2 id="ch10-h5">✅ 5. 핵심 요약 &amp; 자가 점검 퀴즈</h2>
+<h3>핵심 요약</h3>
+<ol><li><strong>인증(401)</strong>은 신원 확인, <strong>인가(403)</strong>는 권한 확인이다.</li><li><strong>세션</strong>은 서버 상태 저장·즉시 로그아웃에 유리하고, <strong>JWT</strong>는 Stateless 확장성·모바일/SPA REST API에 유리하다.</li><li>비밀번호는 반드시 <strong><code>BCrypt</code></strong> 같은 단방향 해시로 암호화해 저장한다.</li></ol>
+<h3>퀴즈</h3>
+<ol><li><strong>Q1 (O/X)</strong>: JWT 토큰은 암호화되어 있으므로 Payload 안에 사용자의 비밀번호를 넣어두어도 안전하다.</li><li><strong>Q2</strong>: 로그인하지 않은 사용자가 인증이 필요한 API를 호출했을 때 인터셉터가 반환해야 할 올바른 HTTP 상태 코드는?</li></ol>
+<details class="quiz-answer">
+<summary>정답 및 해설 보기</summary>
+<ol><li><strong>X</strong>: JWT Payload는 단순 Base64 인코딩이라 누구나 디코딩해서 읽을 수 있습니다! 민감 정보는 절대 넣으면 안 됩니다.</li><li><strong><code>401 Unauthorized</code></strong>입니다.</li></ol>
+</details>
+<hr/></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch10" onclick="toggleDone('ch10')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch09')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">9강 실전 테스트 전략</span></button><button type="button" class="nav-btn next" onclick="goChapter('ch11')"><span class="nav-dir">다음 강의 →</span><span class="nav-title">부록 1차 프로젝트 가이드 &amp; 면접 Q&amp;A</span></button></div></article><article id="sec-ch11" class="chapter" data-chapter="ch11" data-short="부록. 프로젝트 &amp; 면접"><div class="section-pills"><a href="#ch11-h0" class="pill" onclick="scrollToId('ch11-h0'); return false;">🚀 바로 시작할 수 있는 1차 실전 프로젝트 추천 주제 3가지</a><a href="#ch11-h1" class="pill" onclick="scrollToId('ch11-h1'); return false;">백엔드 실무 중급 기술 면접 핵심 Q&amp;A 15선</a><a href="#ch11-h2" class="pill" onclick="scrollToId('ch11-h2'); return false;">🎓 다음 단계 예고: 1차 프로젝트 → 스프링 고급편!</a></div><div class="prose"><h1>부록. 1차 실전 프로젝트 가이드 &amp; 중급 면접 Q&amp;A 15선</h1>
+<blockquote class="callout"><strong>축하합니다! 🎉</strong> 여기까지 오셨다면 <strong>자바 OOP + 스프링 기본편 + 스프링 실전 중급편(MVC · 검증 · 예외 · 필터 · JPA · 트랜잭션 · 테스트 · 인증)</strong>을 모두 갖추셨습니다! 이제 바로 <strong>나만의 1차 백엔드 실전 프로젝트</strong>를 시작할 완벽한 타이밍입니다.</blockquote>
+<hr/>
+<h2 id="ch11-h0">1. 🚀 바로 시작할 수 있는 1차 실전 프로젝트 추천 주제 3가지</h2>
+<p>처음부터 거대한 SNS나 배달앱 전체를 잡으면 100% 중도 포기합니다! <strong>엔티티 3~4개, 핵심 API 10~15개</strong> 규모가 가장 완벽합니다.</p>
+<div class="table-wrap"><table><thead><tr><th>추천 주제</th><th>핵심 엔티티 (3~4개)</th><th>연습할 수 있는 중급 핵심 기술</th></tr></thead><tbody><tr><td><strong>1. ☕ 스마트 카페 주문 &amp; 포인트 (BeanCafe 완성판)</strong> ⭐</td><td><code>Member</code>, <code>Menu</code>, <code>CafeOrder</code>, <code>OrderItem</code></td><td>CRUD API, <code>@Valid</code>, <code>@ManyToOne(LAZY)</code>, 포인트 차감 <code>@Transactional</code> 롤백, <code>JOIN FETCH</code></td></tr><tr><td><strong>2. 📚 미니 도서 대여 / 스터디룸 예약 API</strong></td><td><code>Member</code>, <code>Room</code>, <code>Reservation</code></td><td>중복 예약 방지 검증(<code>409 Conflict</code>), 날짜/시간 필터 검색, 로그인 인터셉터</td></tr><tr><td><strong>3. 📝 나만의 북마크 &amp; TIL(학습 노트) API</strong></td><td><code>Member</code>, <code>Post</code>, <code>Tag</code>, <code>Comment</code></td><td>검색/페이징(<code>Pageable</code>), 본인 글만 수정/삭제 인가(<code>403</code>), <code>MockMvc</code> 테스트</td></tr></tbody></table></div>
+<h3>프로젝트 진행 5단계 체크리스트</h3>
+<ol><li><strong>요구사항 &amp; API 명세표 적기</strong> (예: <code>POST /api/orders</code>, <code>GET /api/menus</code>)</li><li><strong>ERD(테이블 3~4개) &amp; <code>@Entity</code> 설계</strong> (모든 <code>@ManyToOne</code>에 <code>LAZY</code> 필수!)</li><li><strong>공통 틀 먼저 세우기</strong>: <code>GlobalExceptionHandler</code> + <code>ErrorResponse</code> + <code>TraceIdFilter</code></li><li><strong>도메인별 수직 구현</strong>: <code>Repository</code> → <code>Service (@Transactional)</code> → <code>Controller (DTO + @Valid)</code></li><li><strong>테스트 작성</strong>: <code>MockMvc</code> API 테스트 + <code>@Transactional</code> 롤백 통합 테스트 통과 확인!</li></ol>
+<hr/>
+<h2 id="ch11-h1">2. 백엔드 실무 중급 기술 면접 핵심 Q&amp;A 15선</h2>
+<h3>Q1. <code>PUT</code>과 <code>PATCH</code>의 차이는 무엇인가요?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>PUT</code>은 리소스 <strong>전체 교체</strong>(보내지 않은 필드는 <code>null</code>/기본값으로 덮어씀)이며 멱등합니다. <code>PATCH</code>는 리소스의 <strong>일부 필드만 부분 수정</strong>할 때 사용합니다.</blockquote>
+<h3>Q2. <code>401 Unauthorized</code>와 <code>403 Forbidden</code>의 차이는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>401</code>은 <strong>인증(로그인) 자체가 안 되었거나 토큰이 유효하지 않을 때</strong>, <code>403</code>은 로그인은 되었지만 해당 기능에 대한 <strong>권한(인가)이 없을 때</strong> 반환합니다.</blockquote>
+<h3>Q3. <code>DispatcherServlet</code>의 요청 처리 흐름을 설명해 주세요.</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: 모든 HTTP 요청을 가장 먼저 받는 프론트 컨트롤러로서, <code>HandlerMapping</code>으로 실행할 컨트롤러를 찾고 → <code>HandlerAdapter</code>를 통해 컨트롤러를 실행한 뒤 → <code>@RestController</code>인 경우 <code>HttpMessageConverter</code>(Jackson)로 객체를 JSON으로 변환해 응답합니다.</blockquote>
+<h3>Q4. 컨트롤러에서 JPA Entity를 직접 반환하지 않고 DTO를 써야 하는 이유는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: ① 비밀번호 등 민감 필드가 의도치 않게 노출되는 보안 위험, ② DB 스키마 변경이 곧바로 API 스펙 파괴로 이어지는 강한 결합, ③ 연관관계 지연 로딩(<code>LAZY</code>) 직렬화 시 무한 루프나 의도치 않은 N+1 쿼리 발생을 막기 위해서입니다.</blockquote>
+<h3>Q5. <code>Filter</code>와 <code>Interceptor</code>의 차이점과 각각의 사용처는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>Filter</code>는 서블릿 컨테이너(톰캣) 영역에서 <code>DispatcherServlet</code> 앞단에 실행되어 전역 인코딩·<code>MDC</code> 로깅·보안(Spring Security)에 적합합니다. <code>Interceptor</code>는 스프링 MVC 내부에서 컨트롤러 실행 직전/직후에 동작하며, 세밀한 URL 패턴 설정과 <code>@RestControllerAdvice</code> 예외 처리 연계가 쉬워 로그인/권한 체크에 주로 씁니다.</blockquote>
+<h3>Q6. <code>MDC</code>를 이용한 요청별 로깅에서 <code>finally { MDC.clear(); }</code>가 필수인 이유는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>MDC</code>는 내부적으로 <code>ThreadLocal</code>을 사용하는데, WAS(톰캣)는 스레드 풀의 스레드를 재사용하기 때문에 요청 종료 시 비워주지 않으면 다음 사용자의 로그에 이전 요청의 <code>traceId</code>가 섞이는 스레드 오염이 발생합니다.</blockquote>
+<h3>Q7. JPA의 영속성 컨텍스트가 제공하는 핵심 기능 3가지는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: ① <strong>1차 캐시</strong>(동일 트랜잭션 내 같은 ID 재조회 시 DB 쿼리 생략), ② <strong>쓰기 지연</strong>(SQL을 모았다가 커밋 시 일괄 전송), ③ <strong>변경 감지(Dirty Checking)</strong>(엔티티 필드 수정만으로 커밋 시 자동 <code>UPDATE</code> SQL 실행)입니다.</blockquote>
+<h3>Q8. JPA <code>@Entity</code>에 기본 생성자가 반드시 필요한 이유는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: JPA(Hibernate)가 DB 조회 결과를 자바 엔티티 객체로 생성하거나 지연 로딩용 프록시 서브클래스를 만들 때 자바 리플렉션으로 기본 생성자를 호출하기 때문입니다. 외부의 무분별한 생성을 막기 위해 <code>protected</code>로 선언하는 것이 관례입니다.</blockquote>
+<h3>Q9. <code>@ManyToOne</code>에서 <code>FetchType.EAGER</code> 대신 <code>LAZY</code>를 써야 하는 이유는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>EAGER</code>(즉시 로딩)는 예상치 못한 JOIN SQL을 유발하고 JPQL 실행 시 N+1 문제를 무조건 터뜨립니다. 모든 연관관계를 <code>LAZY</code>로 설정한 뒤, 연관 데이터가 실제로 함께 필요한 조회 쿼리에서만 <code>JOIN FETCH</code>로 최적화하는 것이 정석입니다.</blockquote>
+<h3>Q10. JPA의 N+1 문제란 무엇이고 어떻게 해결하나요?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: 목록 조회 쿼리 1번으로 N개의 엔티티를 가져온 뒤, 각 엔티티의 지연 로딩 연관 객체를 접근할 때마다 N번의 추가 SELECT 쿼리가 발생하는 성능 문제입니다. JPQL의 <strong><code>JOIN FETCH</code></strong>나 <code>@EntityGraph</code>로 한 번의 조인 쿼리로 함께 조회하여 해결합니다.</blockquote>
+<h3>Q11. <code>@Transactional(readOnly = true)</code>를 붙이면 어떤 이점이 있나요?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: JPA가 변경 감지를 위한 스냅샷을 저장하지 않아 메모리와 CPU를 절약하며, 플러시(Flush)가 생략되어 조회 성능이 향상됩니다. 또한 Master/Replica DB 구조에서 읽기 전용 DB로 트래픽을 분산할 수 있습니다.</blockquote>
+<h3>Q12. <code>@Transactional</code>이 적용되지 않는 대표적인 실수 3가지는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: ① 같은 클래스 내부에서 <code>this.method()</code>로 직접 호출(<strong>Self-Invocation</strong>으로 프록시 우회), ② <code>private</code> 메서드에 선언(CGLIB 상속 오버라이딩 불가), ③ <code>Checked Exception</code> 발생 시 기본 롤백 미적용(<code>rollbackFor</code> 미지정)입니다.</blockquote>
+<h3>Q13. <code>@WebMvcTest</code>와 <code>@SpringBootTest</code>의 차이는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>@WebMvcTest</code>는 컨트롤러, 필터, 예외 핸들러 등 웹 계층 빈만 가볍게 띄워 <code>MockMvc</code>로 빠르게 API 입출력·검증을 테스트하고(<code>@Service</code>는 <code>@MockitoBean</code> 대체), <code>@SpringBootTest</code>는 애플리케이션 전체 빈을 올려 DB·트랜잭션까지 끝까지 검증하는 통합 테스트입니다.</blockquote>
+<h3>Q14. 세션 기반 인증과 JWT 기반 인증의 장단점을 비교해 주세요.</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <strong>세션</strong>은 서버에서 상태를 관리하므로 즉시 강제 로그아웃이 가능하고 보안 통제가 쉽지만, 서버 확장 시 Redis 같은 외부 세션 저장소가 필요합니다. <strong>JWT</strong>는 Stateless하여 멀티 서버 확장에 유리하고 모바일/SPA에 적합하지만, 발급 후 만료 전 취소가 어려워 짧은 Access Token + Refresh Token 전략으로 보완합니다.</blockquote>
+<h3>Q15. 비밀번호를 <code>BCrypt</code>로 암호화하는 이유는?</h3>
+<blockquote class="callout"><strong>모범 답안</strong>: <code>BCrypt</code>는 복호화가 불가능한 단방향 해시 함수이며, 매번 랜덤한 Salt를 자동으로 섞어 레인보우 테이블 공격을 막고, 의도적으로 연산 비용(Cost)을 높여 무차별 대입(Brute-force) 공격까지 방어할 수 있기 때문입니다.</blockquote>
+<hr/>
+<h2 id="ch11-h2">🎓 다음 단계 예고: 1차 프로젝트 → 스프링 고급편!</h2>
+<ol><li>지금 바로 위 추천 주제 중 하나로 <strong>1차 실전 프로젝트</strong>를 직접 만들어 보세요!</li><li>1차 프로젝트를 완성한 뒤 <strong>스프링 고급편 (AOP · Redis 캐시 · 동시성 락 · 성능 튜닝)</strong>으로 돌아와 내 프로젝트를 고도화하시면 실무 백엔드 개발자 수준으로 완벽히 도약합니다! 🚀</li></ol></div><div class="complete-bar"><button type="button" class="done-btn" data-done-btn="ch11" onclick="toggleDone('ch11')">✓ 이 챕터 학습 완료 표시</button></div><div class="chapter-nav"><button type="button" class="nav-btn prev" onclick="goChapter('ch10')"><span class="nav-dir">← 이전 강의</span><span class="nav-title">10강 인증·인가 기초 (세션 vs JWT)</span></button><a class="nav-btn next" href="https://juim21.github.io/"><span class="nav-dir">🎉 중급 완주!</span><span class="nav-title">🏠 메인 포털로 이동</span></a></div></article>
+  </main>
+
+  <button type="button" class="fab-top" id="fabTop" onclick="window.scrollTo({top:0, behavior:'smooth'})" aria-label="맨 위로">↑</button>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SEARCH_INDEX = [{"id": "intro", "badge": "🏠", "title": "강의 소개 & 프로젝트 세팅", "text": "🚀 스프링 실전 중급편 HTTP · Spring MVC · JPA · 트랜잭션 스프링 핵심 원리 - 기본편 에서 배운 DI·컨테이너·프록시 위에, 실제 서비스를 만들기 위해 꼭 필요한 웹 API HTTP/Spring MVC , 검증·예외 처리, DB 저장 JPA , 트랜잭션, 테스트, 인증 기초 를 한 번에 완성하는 실전 중급 강의입니다. --- 🎯 이 강의를 끝내면 할 수 있는 것 1. 콘솔/테스트에서만 돌던 BeanCafe 를 브라우저와 앱에서 호출할 수 있는 진짜 REST API 서버 beancafe-web 로 완성합니다. 2. 메모리 HashMap 대신 실제 관계형 DB H2/MySQL 와 Spring Data JPA 로 데이터를 안전하게 저장하고 조회합니다. 3. 이 강의를 완주하자마자 곧바로 나만의 1차 백엔드 실전 프로젝트 를 혼자 설계하고 구현할 수 있습니다! --- 🗺️ 전체 커리큘럼 & 학습 로드맵 챕터 제목 핵심 입문 키워드 🔥 심화 Deep Dive 키워드 :--- :--- :--- :--- 1강 HTTP 웹 기본 지식 ./01-http-basics.md URI, GET/POST/PUT/PATCH/DELETE, 상태코드 멱등성 Idempotency , Stateless, CORS 기초 2강 서블릿과 DispatcherServlet ./02-mvc-architecture.md 톰캣 멀티스레드, 프론트 컨트롤러 패턴 HandlerMapping , HandlerAdapter , Jackson HttpMessageConverter 3강 REST API 설계와 DTO ./03-rest-api-and-dto.md @RestController , @PathVariable , @RequestBody , DTO Entity 노출 금지 이유, REST 네이밍, Java record 4강 검증과 전역 예외 처리 ./04-validation-and-exception.md @Valid , @NotBlank , @RestControllerAdvice 커스텀 예외 계층 설계, 일관된 ErrorResponse 5강 필터·인터셉터와 MDC 로깅 ./05-filter-interceptor-mdc.md Filter , HandlerInterceptor , MDC traceId 실행 순서 비교, ArgumentResolver 맛보기 6강 JPA 시작과 영속성 컨텍스트 ./06-jpa-and-persistence.md ORM, H2 DB, @Entity , @Id 1차 캐시, 쓰기 지연, 변경 감지 Dirty Checking 7강 Spring Data JPA와 연관관계 ./07-spring-data-jpa-relations.md JpaRepository , 쿼리 메서드, @ManyToOne LAZY 지연 로딩 프록시, N+1 문제 와 fetch join 8강 @Transactional 완전 정복 ./08-transaction-deep-dive.md ACID, 원자성, 커밋/롤백, readOnly = true 프록시 함정 TOP 3 내부 호출·Checked 예외· private 9강 실전 테스트 전략 ./09-testing-strategy.md 단위 테스트, MockMvc , @DataJpaTest 테스트 피라미드, @Transactional 롤백 주의점 10강 인증·인가 기초 세션 vs JWT ./10-auth-session-jwt.md 쿠키/세션 vs JWT, BCrypt 해시 Access/Refresh Token 전략, 보안 체크리스트 부록 1차 프로젝트 가이드 & 면접 Q&A ./11-project-guide-and-interview.md 프로젝트 주제·ERD·API 설계 템플릿 실무 중급 백엔드 기술 면접 Q&A 15선 --- 🛠️ 중급 실습 프로젝트 beancafe-web 준비하기 Spring Initializr에서 새 프로젝트 beancafe-web Java 21, Gradle - Groovy 을 만들고 아래 5개 종속성을 추가하세요! build.gradle 핵심 종속성 src/main/resources/application.yml 초기 설정"}, {"id": "ch01", "badge": "1강", "title": "HTTP 웹 기본 지식", "text": "1강. HTTP 웹 기본 지식 백엔드 필수 기초 한 줄 요약 : 스프링 MVC로 API를 만들기 전에, 브라우저 앱 와 우리 스프링 서버가 대화하는 공용 언어인 HTTP의 핵심 규칙 3가지 메서드 · 상태 코드 · JSON 를 정확히 익힙니다! --- 1. 클라이언트 - 서버 구조와 HTTP 메시지 🍽️ 일상 비유: 레스토랑 주문서 - 클라이언트 손님 : 브라우저, 아이폰 앱, 안드로이드 앱 - 서버 주방 : 우리가 만들 스프링 부트 서버 - HTTP 요청 Request : 손님이 주방에 보내는 주문서 \"GET /api/menus — 메뉴판 보여주세요!\" - HTTP 응답 Response : 주방이 손님에게 내주는 결과 \"200 OK + JSON 메뉴 목록\" --- 2. HTTP 메서드 5대장 CRUD와 1:1 매칭! URI 주소 에는 행동 동사 이 아니라 자원 명사, 예: /api/menus 만 적고, \"뭘 할지 동사 \"는 HTTP 메서드로 표현 하는 것이 REST API의 핵심입니다! HTTP 메서드 의미 CRUD 예시 URI Body 사용? 비유 :--- :--- :--- :---: :--- GET 조회 Read GET /api/menus/1 ❌ URL 쿼리 사용 메뉴판 보기 POST 생성/처리 Create POST /api/menus ✅ JSON 전달 새 메뉴 등록 PUT 전체 교체 Replace PUT /api/menus/1 ✅ 전체 필드 메뉴 정보 통째로 덮어쓰기 PATCH 부분 수정 Update PATCH /api/menus/1 ✅ 바꿀 필드만 메뉴 가격만 수정 DELETE 삭제 Delete DELETE /api/menus/1 ❌ 메뉴 삭제 --- 3. 실무에서 매일 쓰는 HTTP 상태 코드 8개 응답 숫자의 첫 자리 만 봐도 성공인지 누구 잘못인지 바로 압니다! 대역 코드 이름 초보자용 한 줄 번역 :---: :---: :--- :--- 2xx 성공 200 OK 요청 성공! 201 Created 새 리소스 회원·주문 등 생성 성공! 204 No Content 성공했지만 돌려줄 본문 없음 삭제 성공 등 4xx 클라이언트 잘못 400 Bad Request 입력값이 잘못됨 예: 가격에 -5000 입력 401 Unauthorized 로그인 인증 이 안 됨! 403 Forbidden 로그인은 했는데 권한 관리자 등 이 없음! 404 Not Found 요청한 메뉴/회원을 찾을 수 없음 409 Conflict 데이터 충돌 예: 이미 가입된 이메일 중복 5xx 서버 잘못 500 Internal Server Error 우리 스프링 코드에서 버그/DB 장애 터짐! 💥 ⚠️ 초보자 실수 주의 : 로그인 안 된 손님에게 403 , 권한 없는 손님에게 401 을 거꾸로 주는 실수가 매우 흔합니다! - 401 = 누구세요? 인증 실패 - 403 = 누군진 아는데 여긴 못 들어와요! 인가/권한 실패 --- 🧪 직접 따라 치는 실습: 터미널에서 curl 로 진짜 HTTP 메시지 훔쳐보기 서버를 띄우기 전에, 지금 바로 맥북/윈도우 터미널에서 아래 명령어로 실제 공개 테스트 API와 HTTP 요청·응답 원문을 눈으로 확인해 보세요! 👀 확인해 볼 포인트 3가지 1. 첫 줄 HTTP/2 200 : 상태 코드 200 OK 2. 헤더 content-type: application/json; charset=utf-8 : \"본문은 JSON 데이터야!\" 3. 빈 줄 아래 { \"id\": 1, \"title\": \"...\" } : 실제 응답 데이터 Body --- 🔥 4. 심화 Deep Dive : 멱등성 Idempotency 과 CORS 쉽게 이해하기 4-1. 멱등성 Idempotency — \"버튼을 10번 눌러도 결과가 똑같은가?\" - 일상 비유 : 엘리베이터 '닫힘' 버튼 은 10번 눌러도 문이 1번만 닫힙니다 멱등 ✅ . 반면 카페 '아메리카노 결제' 버튼 을 10번 누르면 커피가 10잔 결제됩니다 멱등 ❌ . - HTTP 메서드별 멱등성 : - GET , PUT , DELETE : 멱등 ✅ 네트워크 끊겨서 재전송해도 안전! - POST : 멱등 ❌ 결제·주문 API는 네트워크 타임아웃 시 자동 재시도하면 중복 결제 사고가 터짐! 실무에서는 이를 막기 위해 Idempotency-Key 를 헤더로 받습니다. 4-2. 프론트엔드와 협업할 때 100% 만나는 에러: CORS - 프론트엔드 http://localhost:3000 에서 우리 스프링 서버 http://localhost:8080 로 API를 호출하면 브라우저가 빨간 에러 CORS Error 로 막습니다! - 이유 : 보안상 브라우저는 출처 프로토콜 + 도메인 + 포트 가 다른 서버의 응답을 기본 차단합니다 SOP 정책 . - 해결 : 스프링 서버에서 \"3000번 포트 프론트엔드 요청은 내가 허락한 거야!\" 라고 응답 헤더 Access-Control-Allow-Origin 를 내려주면 해결됩니다 WebMvcConfigurer.addCorsMappings . --- ✅ 5. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. URI에는 자원 명사 , HTTP 메서드 GET/POST/PUT/PATCH/DELETE 에는 행동을 담는다. 2. 2xx 성공 / 4xx 클라이언트 실수 / 5xx 서버 장애 를 정확히 구분해 내려주어야 프론트엔드와 협업이 매끄럽다. 3. POST 는 멱등하지 않으므로 중복 주문/결제 방지를 항상 염두에 두어야 한다. 퀴즈 1. Q1 : 일반 회원이 로그인은 했지만, 관리자 전용 /admin/sales API를 호출했을 때 내려줘야 할 올바른 HTTP 상태 코드는 401 일까, 403 일까? 2. Q2 : 회원의 이름만 수정하려고 할 때 PUT 과 PATCH 중 어느 메서드가 더 적절한가? <details <summary 정답 및 해설 보기</summary 1. 403 Forbidden : 인증 로그인 은 통과했으나 해당 리소스에 접근할 권한 인가 이 없기 때문입니다. 2. PATCH : PUT 은 리소스 전체 교체, PATCH 는 일부 필드만 부분 수정할 때 사용합니다. </details --- 👉 다음 강의: 2강. 서블릿에서 스프링 MVC까지 DispatcherServlet ./02-mvc-architecture.md"}, {"id": "ch02", "badge": "2강", "title": "서블릿과 DispatcherServlet", "text": "2강. 서블릿에서 스프링 MVC까지 DispatcherServlet 한 줄 요약 : 스프링 부트를 켜면 내장 톰캣 WAS 이 수많은 요청을 스레드 풀 로 받아내고, 스프링 MVC의 사령탑인 DispatcherServlet 이 알맞은 내 @RestController 메서드를 찾아 실행하고 결과를 JSON으로 자동 변환해 돌려줍니다! --- 1. 내장 톰캣 WAS 과 스레드 풀 우리가 BeancafeWebApplication 의 main 을 실행하면 내장 톰캣 Tomcat 웹 서버가 8080 포트에서 손님을 기다립니다. - 손님이 100명 동시에 /api/menus 에 접속하면? - 톰캣은 미리 만들어 둔 스레드 풀 Thread Pool, 기본 최대 200개 에서 놀고 있는 직원 스레드 을 1명씩 배정해 동시에 요청을 처리하고, 응답이 끝나면 스레드를 풀에 반납합니다! - 덕분에 매 요청마다 스레드를 새로 만드는 비용을 아끼고, 1만 명이 몰려도 서버가 죽지 않고 대기열에서 버팁니다! --- 2. 스프링 MVC의 심장: DispatcherServlet 동작 흐름 옛날에는 URL마다 서블릿 클래스를 따로 만들고 HTTP 문자열을 개발자가 직접 파싱했습니다. 스프링 MVC는 단 하나의 정문 안내 데스크 DispatcherServlet = 프론트 컨트롤러 가 모든 요청을 먼저 받아 처리합니다! 🏨 일상 비유: 대형 호텔 프런트 데스크 1. 손님 HTTP 요청 이 호텔 정문 DispatcherServlet 에 도착! 2. 프런트 직원이 부서 안내표 HandlerMapping 를 보고 \"아, /api/hello 는 HelloController 담당이네!\" 확인. 3. 담당 부서 연결 직원 HandlerAdapter 을 통해 내 컨트롤러 메서드를 실행. 4. 내 컨트롤러가 자바 객체 MenuResponse 를 반환하면, 번역가 HttpMessageConverter / Jackson 가 자동으로 {\"name\":\"아메리카노\",\"price\":4500} JSON 문자열 로 번역해서 손님에게 전달! --- 🧪 직접 따라 치는 실습: 첫 REST API 컨트롤러 띄우기 📁 파일 위치: src/main/java/com/beancafe/web/HelloController.java 실행 및 확인 1. BeancafeWebApplication 실행 ▶ 2. 브라우저에서 http://localhost:8080/api/hello?name=김스프링 접속! 3. 화면에 JSON이 깔끔하게 뜨고, IntelliJ 콘솔에 현재 처리 스레드 = http-nio-8080-exec-1 처럼 톰캣 스레드 풀 이름 이 찍히는 걸 확인해 보세요! --- 🔥 3. 심화 Deep Dive : @ResponseBody 와 HttpMessageConverter Jackson 의 비밀 3-1. 왜 자바 객체를 그대로 return 했는데 JSON이 될까? - @RestController 안에 들어있는 @ResponseBody 가 붙어 있으면, DispatcherServlet 은 HTML 파일 View 을 찾지 않고 HttpMessageConverter 목록을 뒤집니다. - 반환 타입이 String 이면 StringHttpMessageConverter 가, 일반 자바 객체 Map , DTO , record 이면 MappingJackson2HttpMessageConverter Jackson 라이브러리 가 선택되어 객체를 JSON으로 직렬화 Serialize 합니다! - 초보자 자주 나는 실수 : Jackson은 자바 객체를 JSON으로 바꿀 때 getter 메서드 또는 record 컴포넌트 를 읽습니다! 만약 DTO 클래스에 @Getter 를 빼먹으면 406 Not Acceptable 또는 빈 {} JSON이 내려오는 함정에 빠집니다! 3-2. 톰캣 스레드 풀과 동시성 server.tomcat.threads.max - 기본값은 max = 200 입니다. 동시에 200개 요청을 처리하고, 초과 요청은 accept-count 기본 100 큐에서 대기합니다. - Java 21 + Spring Boot 3.2+에서는 spring.threads.virtual.enabled: true 한 줄만 켜면 무거운 OS 스레드 대신 초경량 가상 스레드 Virtual Threads 로 수만 개의 I/O 요청을 거뜬히 처리할 수도 있습니다! --- ✅ 4. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. 톰캣은 스레드 풀 로 다수의 HTTP 요청을 동시에 처리한다. 2. 스프링 MVC는 DispatcherServlet 이 모든 요청을 받아 HandlerMapping → HandlerAdapter → 내 컨트롤러 순으로 연결한다. 3. @RestController 는 반환된 자바 객체를 Jackson HttpMessageConverter 이 자동으로 JSON으로 변환해 응답한다. 퀴즈 1. Q1 : @Controller 와 @RestController 의 차이는 무엇인가? 2. Q2 : @RestController 에서 일반 DTO 객체를 반환했는데 JSON 변환 에러 No serializer found... 가 났다면, DTO 클래스에 가장 먼저 확인해 봐야 할 것은? <details <summary 정답 및 해설 보기</summary 1. @RestController = @Controller + @ResponseBody . @Controller 는 기본적으로 HTML 뷰 이름을 찾고, @RestController 는 반환값을 HTTP 본문 JSON 등 으로 직접 응답합니다. 2. public getter 메서드 @Getter 유무 ! Jackson은 기본적으로 public getter를 통해 필드를 읽어 JSON으로 변환합니다. </details --- 👉 다음 강의: 3강. 스프링 MVC 핵심 — REST API 설계와 DTO ./03-rest-api-and-dto.md"}, {"id": "ch03", "badge": "3강", "title": "REST API 설계와 DTO", "text": "3강. 스프링 MVC 핵심 — REST API 설계와 DTO 한 줄 요약 : 클라이언트가 보낸 데이터를 받는 3가지 방법 @PathVariable , @RequestParam , @RequestBody 과 응답을 제어하는 ResponseEntity , 그리고 실무 철칙인 DTO 분리 Java record 를 익혀 BeanCafe 메뉴 API를 직접 완성합니다! --- 1. 클라이언트가 서버로 데이터를 보내는 3가지 통로 방식 요청 예시 컨트롤러에서 받는 어노테이션 언제 쓰나요? :--- :--- :--- :--- 경로 변수 GET /api/menus/3 @PathVariable Long id 특정 리소스 1개 지목 ID 등 쿼리 파라미터 GET /api/menus?category=COFFEE&page=1 @RequestParam String category 검색, 필터링, 정렬, 페이징 HTTP Body JSON POST /api/menus + {\"name\":\"라떼\",\"price\":5000} @RequestBody MenuCreateRequest req 생성 POST , 수정 PUT / PATCH 데이터 --- 2. ⭐ 실무 철칙: 컨트롤러에서 도메인 객체 Entity 대신 'DTO'를 써라! DTO Data Transfer Object = \"API 요청과 응답 전용으로 데이터를 담아 나르는 택배 상자\" - ❌ Entity 예: Member 를 API에 그대로 반환하면 터지는 참사 : 1. 보안 사고 : Member 안에 있는 password 필드까지 JSON으로 통째로 노출됨! 2. API 스펙 깨짐 : DB 컬럼명 name 을 username 으로 바꿨더니 프론트엔드 앱이 전부 에러남! - ✅ 해결책 : 요청용 MenuCreateRequest 과 응답용 MenuResponse DTO를 따로 만들고 , Java 16+/21의 record 를 쓰면 코드가 단 1줄로 끝납니다! --- 🧪 직접 따라 치는 실습: BeanCafe 메뉴 CRUD REST API 완성 📁 패키지: src/main/java/com/beancafe/web/menu/ 아직 DB 6강 를 배우기 전이므로 우선 메모리 ConcurrentHashMap 으로 CRUD API 전체를 완성해 봅니다! 1 MenuCreateRequest.java & MenuResponse.java 2 MenuController.java 3 터미널 curl 로 직접 테스트해 보기! --- 🔥 4. 심화 Deep Dive : 실무 REST API 설계 센스 & ResponseEntity 4-1. 왜 그냥 MenuResponse 를 반환하지 않고 ResponseEntity<MenuResponse 로 감쌀까? - 그냥 객체를 반환하면 HTTP 상태 코드가 무조건 200 OK 로 고정됩니다. - ResponseEntity 를 쓰면 상태 코드 201 Created , 204 No Content , 404 Not Found 와 커스텀 HTTP 헤더 Location: /api/menus/1 까지 자유롭게 제어할 수 있습니다! 4-2. 실무 REST URL 설계 체크리스트 - ✅ 복수형 명사 사용: /api/menus , /api/orders /api/getMenu ❌ - ✅ 소문자 + 하이픈 - 사용: /api/order-items /api/order items ❌ - ✅ 계층 관계 표현: 특정 회원의 주문 목록 → GET /api/members/{memberId}/orders --- ✅ 5. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. 경로의 ID는 @PathVariable , 검색/페이징은 @RequestParam , JSON 본문은 @RequestBody 로 받는다. 2. API 요청/응답에는 반드시 전용 DTO record 를 사용해 도메인 내부 구조와 보안을 보호한다. 3. ResponseEntity 로 정확한 HTTP 상태 코드 200 , 201 , 204 , 404 를 내려준다. 퀴즈 1. Q1 : POST /api/menus 요청에서 JSON 본문을 받으려고 하는데 @RequestBody 를 깜빡 빼먹으면 어떤 일이 생길까? 2. Q2 : GET /api/menus/5?currency=KRW 요청에서 5 와 KRW 를 각각 어떤 어노테이션으로 받아야 하는가? <details <summary 정답 및 해설 보기</summary 1. 스프링이 JSON 본문을 읽지 않고 URL 쿼리 파라미터 @ModelAttribute 에서 찾으려 하므로, 모든 필드가 null 또는 0 으로 들어옵니다! 2. 5 는 @PathVariable , KRW 는 @RequestParam 으로 받습니다. </details --- 👉 다음 강의: 4강. 입력값 검증 @Valid 과 전역 예외 처리 ./04-validation-and-exception.md"}, {"id": "ch04", "badge": "4강", "title": "입력값 검증과 전역 예외 처리", "text": "4강. 입력값 검증 @Valid 과 전역 예외 처리 한 줄 요약 : 클라이언트가 메뉴 이름을 비워두거나 가격에 -99999 원을 보낼 때, 컨트롤러마다 if 문을 도배하지 말고 Bean Validation @Valid 으로 자동 검증하고, @RestControllerAdvice 한곳에서 모든 에러를 깔끔한 JSON으로 통일해 응답합니다! --- 1. Bean Validation @Valid — 애노테이션만으로 자동 검증! 컨트롤러마다 if name == null name.isBlank ... if price < 0 ... 을 적으면 코드가 금방 지저분해집니다. DTO 필드 위에 검증 규칙 애노테이션만 붙이고 컨트롤러 파라미터 앞에 @Valid 만 달아주면 끝! 애노테이션 역할 적용 타입 :--- :--- :--- @NotBlank null , \"\" , \" \" 공백만 모두 차단! ⭐ String @NotNull null 만 차단 \"\" 는 통과 모든 참조형 @Min 100 / @Max 100000 숫자 최솟값 / 최댓값 제한 숫자 @Positive 양수 0 만 허용 숫자 @Email 이메일 형식 검사 String @Size min = 2, max = 30 문자열 길이 / 리스트 크기 제한 String , List --- 2. 전역 예외 처리 @RestControllerAdvice + @ExceptionHandler 🏥 일상 비유: 아파트 중앙 고객센터 각 집 컨트롤러 50개 에서 try-catch 로 에러를 따로따로 처리하면 응답 형식이 제각각이 됩니다. @RestControllerAdvice 는 모든 컨트롤러에서 던져진 예외를 중앙 고객센터 한곳에서 가로채서 일관된 JSON 에러 포맷 으로 바꿔주는 마법사입니다! --- 🧪 직접 따라 치는 실습: 검증 + 커스텀 예외 + 전역 에러 핸들러 완성 1 공통 에러 응답 DTO & 커스텀 예외 common/error/ 2 전역 예외 처리기 GlobalExceptionHandler.java 3 MenuController 에 @Valid & 예외 적용 후 테스트! --- 🔥 3. 심화 Deep Dive : 커스텀 비즈니스 예외 계층 & 왜 RuntimeException 을 상속할까? 3-1. ErrorCode Enum + 공통 BusinessException 패턴 실무 표준! 예외 클래스가 100개로 늘어나는 것을 막기 위해, 실무에서는 ErrorCode enum 하나에 에러 코드·HTTP 상태·메시지를 모아두고 공통 BusinessException ErrorCode 1개로 관리하는 패턴을 가장 많이 씁니다! 3-2. 왜 커스텀 예외는 Exception 이 아니라 RuntimeException 을 상속할까? 1. Exception Checked 예외 을 상속하면 호출하는 모든 메서드 선언부에 throws ... 가 덕지덕지 붙어 코드가 오염됩니다. 2. 8강에서 배울 스프링 @Transactional 은 기본적으로 RuntimeException Unchecked 예외 이 터졌을 때만 DB를 자동 롤백 해 줍니다! --- ✅ 4. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. DTO에 @NotBlank , @Min 등을 붙이고 컨트롤러에 @Valid 를 추가하면 자동 검증된다. 2. @RestControllerAdvice 와 @ExceptionHandler 로 모든 API 에러 응답을 하나의 JSON 포맷으로 통일한다. 3. 실무 커스텀 예외는 반드시 RuntimeException 을 상속한다. 퀴즈 1. Q1 : @NotNull 과 @NotBlank 의 차이는? 예: 사용자가 \" \" 공백 3칸을 보냈을 때 2. Q2 : 500 Internal Server Error 응답 본문에 자바 예외 스택 트레이스 코드 파일명/라인 번호 를 그대로 내려주면 왜 위험할까? <details <summary 정답 및 해설 보기</summary 1. @NotNull 은 \" \" 을 null 이 아니므로 통과시키지만, @NotBlank 는 null , 빈 문자열 \"\" , 공백만 있는 \" \" 을 모두 차단 합니다. 2. 서버 내부 패키지 구조, DB 종류, SQL 쿼리 등 민감한 시스템 정보가 해커에게 그대로 노출되는 보안 취약점 이 되기 때문입니다! </details --- 👉 다음 강의: 5강. 필터 Filter , 인터셉터 Interceptor 와 MDC 로깅 ./05-filter-interceptor-mdc.md"}, {"id": "ch05", "badge": "5강", "title": "필터·인터셉터와 MDC 로깅", "text": "5강. 필터 Filter , 인터셉터 Interceptor 와 MDC 로깅 한 줄 요약 : \"모든 API 요청마다 로그 ID traceId 를 찍고, 로그인 안 한 사용자를 막고 싶다!\" 컨트롤러 50개에 똑같은 if 문을 복사하지 말고, 요청이 들어오는 길목 Filter / Interceptor 에서 한 번에 처리하세요! --- 1. 공통 관심사 Cross-Cutting Concern 와 실행 순서 🛫 일상 비유: 공항 검색대 - 필터 Filter : 공항 입구 보안 검색대 톰캣/서블릿 레벨 — 스프링에 들어가기 전에 모든 요청을 제일 먼저 검사! - 인터셉터 HandlerInterceptor : 탑승 게이트 티켓 검사 스프링 MVC 레벨 — 어떤 컨트롤러 메서드가 실행되는지까지 알고 정교하게 검사! 비교 항목 필터 jakarta.servlet.Filter 인터셉터 HandlerInterceptor :--- :--- :--- 관리 주체 서블릿 컨테이너 톰캣 스프링 MVC DispatcherServlet 적용 경로 설정 단순 URL 패턴 / 매우 정교한 경로 패턴 excludePathPatterns \"/api/login\", \"/h2-console/ \" 예외 처리 연계 @RestControllerAdvice 밖에서 동작 @RestControllerAdvice 안에서 깔끔하게 처리 가능! 실무 추천 용도 전역 MDC traceId 로깅 , CORS, 보안 Spring Security 로그인/권한 체크 , API 실행 시간 측정 등 스프링 특화 공통 로직 --- 🧪 직접 따라 치는 실습: 요청별 UUID를 자동 출력하는 TraceIdFilter MDC 스프링 기본편 9강에서 잠깐 이야기했던 실무 최강 로깅 기법 Filter + MDC 을 지금 직접 구현해 봅시다! 1 src/main/java/com/beancafe/web/common/filter/TraceIdFilter.java 2 HandlerInterceptor 맛보기 ApiLogInterceptor.java & WebConfig.java 👀 실행 확인 http://localhost:8080/api/menus 를 새로고침할 때마다 콘솔에 요청별 고유 8자리 ID와 소요 시간이 깔끔하게 찍힙니다! --- 🔥 2. 심화 Deep Dive : 왜 MDC.clear 를 finally 에 넣어야 할까? & ArgumentResolver 2-1. MDC.clear 를 빼먹으면 벌어지는 일 - MDC 내부는 스레드 개인 주머니 ThreadLocal 입니다. - 톰캣은 스레드를 재사용 스레드 풀 하므로, finally { MDC.clear ; } 를 안 적으면 예외가 터졌을 때 이전 요청의 traceId 가 다음 손님 로그에 그대로 남아 장애 추적이 엉망이 됩니다! 2-2. 실무 꿀기능: HandlerMethodArgumentResolver 컨트롤러마다 @LoginUser Long memberId 처럼 현재 로그인한 회원 정보를 파라미터로 쏙 주입 받고 싶다면? 스프링 MVC의 ArgumentResolver 를 구현해 WebMvcConfigurer.addArgumentResolvers 에 등록하면, 컨트롤러가 HTTP 헤더나 세션을 직접 꺼내 보지 않아도 깔끔하게 파라미터로 받을 수 있습니다! --- ✅ 3. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. Filter 는 서블릿 입구 전역 로깅/인코딩/보안 , Interceptor 는 스프링 MVC 내부 정교한 URL 패턴별 인증/권한 체크 에 사용한다. 2. 실무 요청 추적 로깅은 @Scope \"request\" 대신 Filter + MDC + finally { MDC.clear ; } 가 표준이다. 3. 인터셉터의 preHandle 에서 false 를 반환 또는 예외 throw 하면 컨트롤러가 실행되지 않고 즉시 차단된다. 퀴즈 1. Q1 : HTTP 요청이 들어왔을 때 Filter , DispatcherServlet , Interceptor , Controller 4가지의 실행 순서는? 2. Q2 : TraceIdFilter 에서 MDC.clear 를 try 블록 안이 아닌 finally 블록에 작성해야 하는 이유는? <details <summary 정답 및 해설 보기</summary 1. Filter → DispatcherServlet → Interceptor → Controller 순서입니다. 2. 컨트롤러 실행 중 예외 Exception 가 발생하더라도 반드시 MDC.clear 가 실행 되어야 톰캣 스레드 풀의 다음 요청이 오염되지 않기 때문입니다. </details --- 👉 다음 강의: 6강. 데이터베이스 연동과 JPA 시작 @Entity 와 영속성 컨텍스트 ./06-jpa-and-persistence.md"}, {"id": "ch06", "badge": "6강", "title": "JPA 시작과 영속성 컨텍스트", "text": "6강. 데이터베이스 연동과 JPA 시작 @Entity 와 영속성 컨텍스트 한 줄 요약 : 지금까지 메모리 HashMap 에 저장한 데이터는 서버를 끄면 전부 증발했습니다! 이제 JPA ORM 를 도입해 자바 객체 @Entity 를 마치 자바 컬렉션에 넣듯 관계형 DB 테이블에 자동 저장·수정·조회 합니다! --- 1. 왜 SQL을 직접 다 안 짜고 JPA를 쓸까? 옛날 순수 JDBC 방식은 메뉴 하나 저장할 때도 INSERT INTO menu ... , PreparedStatement , ResultSet 매핑 코드를 수십 줄씩 직접 짜야 했습니다. 필드 하나 calorie 를 추가하면 SQL 10군데를 전부 고쳐야 했죠! JPA Java Persistence API 는 \"자바 객체 ↔ DB 테이블\"을 자동으로 통역해 주는 ORM Object-Relational Mapping 표준 기술 입니다! 실제 구현체로 Hibernate 가 기본 동작합니다. --- 2. @Entity 작성 필수 규칙 4가지 초보자 체크리스트! ⚠️ 꼭 기억할 4가지 1. @Entity 와 @Id 는 필수! 2. 기본 생성자 public 또는 protected 가 반드시 있어야 함! JPA가 DB에서 데이터를 읽어 리플렉션으로 객체를 만들 때 기본 생성자를 호출하기 때문! 3. @GeneratedValue strategy = GenerationType.IDENTITY : MySQL의 AUTO INCREMENT , H2 자동 증가와 매칭! 4. 엔티티에는 무분별한 @Setter 를 열지 말고 changePrice 처럼 의미 있는 변경 메서드 만 두는 것이 정석입니다. --- 🧪 직접 따라 치는 실습: H2 콘솔에서 자동 생성된 테이블 & SQL 눈으로 확인하기 1. README 에 안내한 application.yml 설정과 위 Menu.java 를 작성한 뒤 BeancafeWebApplication 을 실행합니다! 2. 콘솔 로그에 Hibernate가 자동으로 날린 create table menu ... SQL이 찍히는 걸 확인하세요! 3. 브라우저에서 http://localhost:8080/h2-console 접속! - JDBC URL : jdbc:h2:mem:beancafe ⚠️ application.yml 과 똑같이 입력! - User Name : sa / Password : 비워두기 → Connect 클릭! 4. 왼쪽 목록에 MENU 테이블 이 자동으로 만들어져 있으면 대성공! 🎉 --- 🔥 3. 심화 Deep Dive : JPA의 심장 — 영속성 컨텍스트 Persistence Context 💡 일상 비유: '트랜잭션 동안만 열리는 1차 장바구니 캐시 ' JPA는 save 나 find 를 호출할 때 매번 DB까지 왕복하지 않고, 영속성 컨텍스트 EntityManager 내부 장바구니 에 엔티티를 먼저 담아 관리합니다! 이 장바구니 덕분에 마법 같은 3가지 기능 이 공짜로 동작합니다: 1. 1차 캐시 같은 ID 두 번 조회 시 SQL 1번만! : - 한 트랜잭션 안에서 findById 1L 을 두 번 부르면, 첫 번째만 DB에서 가져와 장바구니에 넣고 두 번째는 DB에 안 가고 장바구니에서 바로 꺼내 줍니다! 2. 쓰기 지연 SQL 모아서 한 번에 전송 : - save menu1 , save menu2 를 하면 바로 DB에 안 쏘고 장바구니에 모아뒀다가, 트랜잭션이 커밋되는 순간 한꺼번에 INSERT SQL을 전송 합니다! 단, IDENTITY 전략은 DB에 넣어야 ID를 알 수 있어 save 시점에 즉시 INSERT 됨 3. ⭐ 변경 감지 Dirty Checking — update 메서드가 없는 이유! : - JPA에는 repository.update menu 같은 메서드가 없습니다! - 트랜잭션 안에서 조회한 엔티티의 값을 menu.changePrice 5500 ; 으로 자바 객체 값만 바꾸면 , 트랜잭션 종료 시 JPA가 최초 스냅샷과 비교해 바뀐 것을 감지하고 자동으로 UPDATE menu SET price=5500 WHERE id=1 SQL을 날려줍니다!! --- ✅ 4. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. JPA ORM 는 @Entity 자바 객체와 DB 테이블을 자동으로 매핑하고 SQL을 생성해 준다. 2. @Entity 클래스에는 @Id 와 protected 이상의 기본 생성자 가 반드시 필요하다. 3. 영속성 컨텍스트의 변경 감지 Dirty Checking 덕분에, 트랜잭션 안에서 엔티티 값만 바꾸면 UPDATE SQL이 자동으로 실행된다! 퀴즈 1. Q1 : @Entity 클래스에 @NoArgsConstructor access = AccessLevel.PROTECTED 를 꼭 붙여주는 이유는? 2. Q2 : JPA에서 데이터를 수정할 때 update 메서드를 따로 호출하지 않아도 DB에 UPDATE SQL이 날아가는 기능을 무엇이라고 부르는가? <details <summary 정답 및 해설 보기</summary 1. JPA Hibernate 가 DB 조회 결과를 엔티티 객체로 복원할 때 기본 생성자가 필수 이며, protected 로 제한하면 JPA는 쓸 수 있으면서도 개발자가 실수로 빈 new Menu 를 호출하는 것을 막을 수 있기 때문입니다. 2. 변경 감지 Dirty Checking 입니다. </details --- 👉 다음 강의: 7강. Spring Data JPA와 연관관계 핵심 LAZY & N+1 해결 ./07-spring-data-jpa-relations.md"}, {"id": "ch07", "badge": "7강", "title": "Spring Data JPA와 연관관계", "text": "7강. Spring Data JPA와 연관관계 핵심 한 줄 요약 : Spring Data JPA 는 JpaRepository 인터페이스 딱 3줄만 적으면 구현 클래스를 스프링이 자동 생성해 CRUD를 끝내줍니다! 여기에 실무에서 가장 중요한 @ManyToOne fetch = FetchType.LAZY 와 N+1 문제 해결법 까지 완벽히 잡습니다. --- 1. 구현 클래스 없이 끝나는 마법: JpaRepository - save , findById , findAll , deleteById , count 등 기본 CRUD 메서드는 전부 공짜로 자동 제공 됩니다! --- 2. 연관관계 핵심: 회원 Member 과 주문 CafeOrder 연결하기 \"한 명의 회원 1 은 여러 건의 주문 N 을 할 수 있다!\" DB 테이블에서는 N 쪽 주문 테이블 이 외래 키 member id 를 가집니다. JPA에서도 똑같이 CafeOrder 에 @ManyToOne 을 붙입니다! ⚠️ 초보자 주의 : 클래스 이름을 Order 로 만들면 SQL의 ORDER BY 예약어와 충돌해 테이블 생성 시 에러가 납니다! 실무에서는 @Table name = \"orders\" 또는 CafeOrder 처럼 예약어를 피해 이름을 짓습니다. --- 🧪 직접 따라 치는 실습: 연관관계 저장 & JpaRepository 조회 테스트 📁 파일 위치: src/test/java/com/beancafe/web/order/CafeOrderRepositoryTest.java --- 🔥 3. 심화 Deep Dive : 지연 로딩 LAZY 과 악명 높은 'N+1 문제' 1분 이해! 3-1. 왜 무조건 fetch = FetchType.LAZY 를 써야 할까? - @ManyToOne 의 기본값은 EAGER 즉시 로딩 입니다! 주문을 1건만 조회해도 내가 쓰지도 않을 Member 정보까지 무조건 JOIN해서 끌고 오므로 성능이 망가집니다. - LAZY 지연 로딩 를 붙이면: 1. orderRepository.findById 1L 을 호출할 때는 CafeOrder 만 딱 조회 하고, order.member 자리에는 가짜 프록시 객체 기본편 9강 원리! 를 끼워둡니다. 2. 나중에 실제로 order.getMember .getName 을 부르는 순간에만 SELECT FROM member WHERE id = ? 를 실행합니다! 3-2. 면접 1순위: N+1 문제란? 초쉬운 비유! 상황 : 주문 목록 10건 findAll 을 화면에 뿌리면서 각 주문의 주문자 이름 order.getMember .getName 을 출력합니다! - 벌어지는 일 N+1 쿼리 폭발 💥 : - ① findAll 로 주문 10건을 가져오는 SQL 1번 실행! - ② for 문을 돌며 order.getMember .getName 을 부를 때마다 회원 조회 SQL이 10번 N번 추가로 날아감! - 주문이 1,000건이면 SQL이 1,001번 날아가며 DB가 뻗어버립니다! ✅ 초간단 해결책: JPQL JOIN FETCH 한 방 쿼리! Repository에 메서드 하나만 추가하면 주문 + 회원을 단 1번의 SQL JOIN 으로 싹 가져옵니다! --- ✅ 4. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. JpaRepository<엔티티, ID타입 을 상속받으면 구현체 없이 기본 CRUD와 쿼리 메서드가 자동 생성된다. 2. 모든 @ManyToOne , @OneToOne 연관관계는 반드시 fetch = FetchType.LAZY 로 설정한다. 3. 목록 조회 시 연관 엔티티까지 함께 써야 한다면 JOIN FETCH 로 N+1 문제를 해결한다! 퀴즈 1. Q1 : @ManyToOne 의 기본 fetch 전략은 LAZY 인가, EAGER 인가? 2. Q2 : 주문 50건을 조회한 뒤 각 주문의 회원 이름을 출력했더니 총 51번의 SELECT 쿼리가 실행되었다. 이 현상의 이름과 가장 대표적인 해결법은? <details <summary 정답 및 해설 보기</summary 1. EAGER 즉시 로딩 입니다! 그래서 실무에서는 모든 @ManyToOne 에 반드시 수동으로 fetch = FetchType.LAZY 를 명시해야 합니다. 2. N+1 문제 이며, JPQL의 JOIN FETCH 또는 @EntityGraph 를 사용해 1번의 조인 쿼리로 함께 조회하여 해결합니다. </details --- 👉 다음 강의: 8강. 트랜잭션 @Transactional 완전 정복 ./08-transaction-deep-dive.md"}, {"id": "ch08", "badge": "8강", "title": "@Transactional 완전 정복", "text": "8강. 트랜잭션 @Transactional 완전 정복 한 줄 요약 : 손님이 포인트 4,500원을 차감하고 커피를 주문하는 도중에 갑자기 서버 에러가 터졌다면? 포인트 차감도 없던 일로 되돌려야 Rollback 합니다! \"모두 성공 Commit 하거나, 모두 취소 Rollback 한다\" 를 애노테이션 하나로 보장하는 것이 바로 @Transactional 입니다! --- 1. 트랜잭션이 왜 필요할까? 원자성: All or Nothing 💸 일상 비유: 카페 포인트 결제 주문 메서드 안에 DB 작업 2개가 들어 있습니다: 1. member.usePoint 4500 → 회원 포인트 4,500원 차감 성공! 2. orderRepository.save order → 주문 저장 중 💥 예외 발생! - 트랜잭션이 없으면 : 주문은 실패했는데 손님 포인트만 4,500원 증발 하는 대참사 발생! - @Transactional 을 붙이면 : 2번에서 예외가 터지는 순간 스프링이 1번 포인트 차감까지 통째로 자동 롤백 원상 복구 해 줍니다! --- 2. @Transactional 기본 사용법 & readOnly = true 꿀팁 ⚡ @Transactional readOnly = true 가 왜 좋을까? 1. JPA가 조회한 엔티티의 변경 감지 Dirty Checking 스냅샷을 만들지 않아 메모리와 CPU를 절약 합니다. 2. 실무에서 쓰기 DB Master 와 읽기 DB Replica 를 분리 했을 때, readOnly = true 메서드는 자동으로 읽기 전용 DB로 트래픽을 분산시킬 수 있습니다! --- 🧪 직접 따라 치는 실습: 주문 실패 시 포인트 자동 롤백 눈으로 확인하기 📁 파일 위치: src/test/java/com/beancafe/web/order/CafeOrderServiceTest.java --- 🔥 3. 심화 Deep Dive : @Transactional 프록시 동작과 실무 대형 함정 TOP 3! 기본편 9강에서 배운 프록시 가짜 대역 가 여기서 그대로 등장합니다! 스프링은 @Transactional 이 붙은 서비스 빈을 CGLIB 프록시로 감싸서 , 메서드 실행 전에 트랜잭션 시작 → 실행 후 성공이면 커밋 , 예외면 롤백 코드를 대신 실행해 줍니다! 이 프록시 원리 때문에 실무에서 99% 한 번은 밟는 함정 3가지 가 생깁니다: 함정 1: 💥 내부 호출 Self-Invocation — 트랜잭션이 아예 안 먹힘! - 해결 : 트랜잭션이 필요한 inner 를 별도 서비스 클래스로 분리 해서 주입받아 호출하세요! 함정 2: 💥 Checked Exception 은 기본으로 롤백되지 않는다! - 스프링 @Transactional 은 RuntimeException 과 Error 일 때만 자동 롤백 하고, IOException 같은 Checked 예외는 기본으로 커밋 해 버립니다! - 해결 : 커스텀 예외는 RuntimeException 을 상속하거나, Checked 예외도 롤백해야 한다면 @Transactional rollbackFor = Exception.class 를 명시하세요! 함정 3: 💥 private 메서드에는 @Transactional 이 동작하지 않는다! - CGLIB 프록시는 클래스를 상속해서 메서드를 오버라이딩해야 하므로, private 메서드는 오버라이딩 불가 → 트랜잭션 무시! 반드시 public 메서드에 붙이세요! --- ✅ 4. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. @Transactional 은 내부 DB 작업이 모두 성공 Commit 하거나, 예외 시 모두 취소 Rollback 되도록 보장한다. 2. 클래스에 @Transactional readOnly = true , 쓰기 메서드에만 @Transactional 을 붙이는 것이 실무 정석이다. 3. 프록시 방식이므로 내부 호출 this.method , private 메서드, Checked Exception 3가지 함정을 반드시 주의해야 한다! 퀴즈 1. Q1 : 서비스 클래스 안에서 트랜잭션이 없는 methodA 가 같은 클래스의 @Transactional 이 붙은 methodB 를 직접 호출 this.methodB 하면 트랜잭션이 적용될까? 2. Q2 : 조회 전용 서비스 메서드에 @Transactional readOnly = true 를 붙이면 어떤 이점이 있는가? <details <summary 정답 및 해설 보기</summary 1. 적용되지 않습니다! 스프링 AOP 프록시를 거치지 않고 실제 객체 this 의 메서드를 직접 호출하기 때문입니다 Self-Invocation 함정 . 2. JPA가 변경 감지용 스냅샷을 만들지 않아 성능·메모리가 최적화 되며, Master/Replica DB 구조에서 읽기 전용 DB로 자동 라우팅 할 수 있습니다. </details --- 👉 다음 강의: 9강. 실전 테스트 전략 단위 · 슬라이스 · 통합 테스트 ./09-testing-strategy.md"}, {"id": "ch09", "badge": "9강", "title": "실전 테스트 전략", "text": "9강. 실전 테스트 전략 단위 · 슬라이스 · 통합 테스트 한 줄 요약 : 매번 서버를 켜서 curl 이나 Postman으로 손으로 확인하면 100개 API가 쌓였을 때 감당이 안 됩니다! 상황에 맞는 테스트 도구 3가지 Mockito 단위 테스트 · @WebMvcTest · @DataJpaTest / @SpringBootTest 를 골라 쓰는 실전 전략을 익힙니다. --- 1. 스프링 테스트 4가지 종류 한눈에 비교 테스트 종류 어노테이션 띄우는 범위 실행 속도 언제 쓰나요? :--- :--- :--- :---: :--- 순수 단위 테스트 @ExtendWith MockitoExtension.class 스프링 안 띄움! 순수 자바 ⚡ 0.05초 비즈니스 로직·도메인 규칙 빠르게 검증 웹 슬라이스 테스트 @WebMvcTest MenuController.class 컨트롤러 + @Valid + 예외 핸들러만! 🟢 0.5초 API URL, JSON 직렬화, @Valid 400 응답 검증 JPA 슬라이스 테스트 @DataJpaTest Repository + H2 DB만! 🟢 0.8초 쿼리 메서드, JOIN FETCH SQL 정확성 검증 통합 테스트 @SpringBootTest 앱 전체 빈 전부 실행! 🐢 3~5초 핵심 시나리오 트랜잭션 롤백 등 끝까지 검증 --- 🧪 직접 따라 치는 실습: MockMvc 로 컨트롤러 & @Valid 검증 자동화 서버를 8080 포트로 직접 띄우지 않고도, 가짜 HTTP 요청 MockMvc 을 쏴서 상태 코드 201 , 400 와 JSON 응답 필드를 자동으로 검증해 봅시다! 📁 파일 위치: src/test/java/com/beancafe/web/menu/MenuControllerTest.java 참고: 만약 MenuController 가 MenuService 를 주입받도록 바꿨다면, @WebMvcTest 안에서 @MockitoBean MenuService menuService; 로 가짜 서비스를 꽂아주면 됩니다! --- 🔥 2. 심화 Deep Dive : 테스트 피라미드와 @Transactional 테스트 함정 2-1. 테스트 피라미드 왜 전부 @SpringBootTest 로 짜면 안 될까? - 프로젝트에 테스트가 300개인데 전부 @SpringBootTest 면 테스트 한 번 돌리는 데 5분이 걸려 결국 아무도 테스트를 안 돌리게 됩니다! - 실무 황금 비율 : 빠른 순수 단위 테스트 70% + 슬라이스 테스트 @WebMvcTest / @DataJpaTest 20% + 핵심 통합 테스트 @SpringBootTest 10% ! 2-2. ⚠️ 테스트 메서드에 @Transactional 붙일 때 주의점! - JUnit 테스트 메서드 위에 @Transactional 을 붙이면 테스트가 끝난 뒤 DB를 자동으로 롤백해 줘서 편리합니다. - 함정 : 테스트 전체가 하나의 트랜잭션으로 묶여 버리기 때문에, 실제 서비스 코드에 @Transactional 을 깜빡 빼먹었는데도 테스트가 거짓으로 통과해 버리는 사고 가 날 수 있습니다! - 그래서 8강 실습 CafeOrderServiceTest 처럼 트랜잭션 커밋/롤백 자체를 검증할 때는 테스트 메서드에 @Transactional 을 붙이지 말고, @AfterEach 에서 deleteAll 로 정리하는 것이 정확합니다. --- ✅ 3. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. 단위 테스트 로 비즈니스 로직을 빠르게, @WebMvcTest MockMvc 로 API 입출력·검증을, @DataJpaTest 로 DB 쿼리를 검증한다. 2. @SpringBootTest 는 전체를 띄워 느리므로 핵심 통합 시나리오에만 집중한다. 퀴즈 1. Q1 : @WebMvcTest MenuController.class 테스트를 돌렸는데 MenuService 빈을 찾을 수 없다는 에러가 났다. 어떻게 해결해야 할까? 2. Q2 : HTTP 서버를 직접 띄우지 않고 컨트롤러에 가짜 GET / POST 요청을 보내 응답 JSON까지 검증할 수 있는 스프링 테스트 도구는? <details <summary 정답 및 해설 보기</summary 1. @WebMvcTest 는 웹 계층만 띄우고 @Service 빈은 등록하지 않으므로, 테스트 클래스에 @MockitoBean 구 @MockBean 으로 가짜 MenuService 를 등록 해 주어야 합니다. 2. MockMvc 입니다. </details --- 👉 다음 강의: 10강. 인증·인가 기초 세션 vs JWT & 비밀번호 암호화 ./10-auth-session-jwt.md"}, {"id": "ch10", "badge": "10강", "title": "인증·인가 기초 (세션 vs JWT)", "text": "10강. 인증·인가 기초 세션 vs JWT & 비밀번호 암호화 한 줄 요약 : HTTP는 원래 요청이 끝나면 손님을 잊어버립니다 Stateless . \"이 요청이 로그인한 김단골 님이 보낸 게 맞는지 인증 \" 를 유지하는 두 가지 대표 방식 — 세션 Session 과 JWT 토큰 의 원리와 비밀번호 안전한 저장법을 명확히 정리합니다! --- 1. 인증 Authentication vs 인가 Authorization - 인증 Authentication — 401 : \"당신은 누구신가요?\" → 아이디/비밀번호로 로그인 확인! - 인가 Authorization — 403 : \"당신에게 이 권한이 있나요?\" → 일반 회원이 관리자 메뉴 삭제하려 할 때 차단! --- 2. 로그인 상태를 유지하는 2가지 대표 방식: 세션 vs JWT 🎫 일상 비유: 놀이공원 손목띠 vs VIP 출입증 비교 항목 세션 Session + 쿠키 방식 JWT JSON Web Token 방식 :--- :--- :--- 비유 보관함 번호표 쿠키 — 서버 금고 세션 에 회원 정보를 보관하고 손님에겐 번호표만 줌 위조 방지 도장이 찍힌 출입증 토큰 — 출입증 안에 회원 ID/권한이 적혀 있고 서버 비밀키로 서명! 서버 메모리 접속자가 늘면 서버 또는 Redis 에 세션 저장 공간 필요 서버에 저장 안 함 Stateless → 서버가 여러 대로 늘어나도 확장 쉬움! 강제 로그아웃 서버에서 세션 지우면 즉시 강제 로그아웃 가능 ✅ 이미 발급된 토큰은 만료 전까지 취소가 까다로움 → 만료 시간을 짧게! 어디서 많이 쓰나? 전통적 웹 사이트, 관리자 페이지 모바일 앱 iOS/Android , SPA React/Vue + REST API ⭐ JWT 구조 점 . 2개로 나뉜 3덩어리! Header 알고리즘 . Payload 회원ID, 만료시간 . Signature 비밀키 서명 ⚠️ 초보자 최대 착각 주의 : Payload 는 암호화가 아니라 단순 Base64 인코딩이라 누구나 열어볼 수 있습니다! 절대 비밀번호나 주민번호 같은 민감정보를 JWT 안에 넣으면 안 됩니다! 서명 Signature 덕분에 누군가 내용을 변조하면 서버가 즉시 위조를 탐지합니다. --- 3. 비밀번호는 절대 평문으로 DB에 저장하지 마라! BCrypt - ❌ member.password = \"123456\"; → DB가 털리면 모든 회원 비밀번호가 그대로 노출! - ✅ 단방향 해시 암호화 BCrypt : - 암호화는 되지만 원래 비밀번호로 복호화 되돌리기 는 수학적으로 불가능! - 로그인할 때는 사용자가 입력한 비밀번호를 똑같이 해시해서 DB의 해시값과 일치하는지 matches 만 비교합니다. - 게다가 BCrypt 는 매번 랜덤 소금 Salt 을 섞어 똑같은 \"1234\" 도 매번 완전히 다른 암호문으로 저장해 안전합니다! --- 🧪 직접 따라 치는 실습: 세션 기반 초간단 로그인 API + 인터셉터 인증 체크 5강에서 만든 인터셉터와 합쳐서, 로그인한 손님만 /api/orders 를 호출 할 수 있게 연결해 봅시다! --- 🔥 4. 심화 Deep Dive : 실무 JWT 운영 공식 — Access Token + Refresh Token 실무에서 모바일 앱/프론트엔드에 JWT를 쓸 때는 토큰을 2개 로 나눕니다: 1. Access Token 단기 출입증 — 유효기간 15분~1시간 : - 모든 API 요청 헤더 Authorization: Bearer <token 에 담아 보냅니다. - 탈취당해도 30분 뒤 자동 만료되어 피해를 최소화합니다. 2. Refresh Token 재발급 교환권 — 유효기간 7~14일 : - 안전하게 HttpOnly 쿠키 나 보안 저장소에 보관하고, 서버 DB/Redis에도 저장해 둡니다. - Access Token이 만료되면 Refresh Token으로 조용히 새 Access Token을 재발급받습니다! 강제 로그아웃 시 서버의 Refresh Token을 삭제! --- ✅ 5. 핵심 요약 & 자가 점검 퀴즈 핵심 요약 1. 인증 401 은 신원 확인, 인가 403 는 권한 확인이다. 2. 세션 은 서버 상태 저장·즉시 로그아웃에 유리하고, JWT 는 Stateless 확장성·모바일/SPA REST API에 유리하다. 3. 비밀번호는 반드시 BCrypt 같은 단방향 해시로 암호화해 저장한다. 퀴즈 1. Q1 O/X : JWT 토큰은 암호화되어 있으므로 Payload 안에 사용자의 비밀번호를 넣어두어도 안전하다. 2. Q2 : 로그인하지 않은 사용자가 인증이 필요한 API를 호출했을 때 인터셉터가 반환해야 할 올바른 HTTP 상태 코드는? <details <summary 정답 및 해설 보기</summary 1. X : JWT Payload는 단순 Base64 인코딩이라 누구나 디코딩해서 읽을 수 있습니다! 민감 정보는 절대 넣으면 안 됩니다. 2. 401 Unauthorized 입니다. </details --- 👉 마지막 부록: 부록. 1차 실전 프로젝트 설계 가이드 & 중급 면접 Q&A 15선 ./11-project-guide-and-interview.md"}, {"id": "ch11", "badge": "부록", "title": "1차 프로젝트 가이드 & 면접 Q&A", "text": "부록. 1차 실전 프로젝트 가이드 & 중급 면접 Q&A 15선 축하합니다! 🎉 여기까지 오셨다면 자바 OOP + 스프링 기본편 + 스프링 실전 중급편 MVC · 검증 · 예외 · 필터 · JPA · 트랜잭션 · 테스트 · 인증 을 모두 갖추셨습니다! 이제 바로 나만의 1차 백엔드 실전 프로젝트 를 시작할 완벽한 타이밍입니다. --- 1. 🚀 바로 시작할 수 있는 1차 실전 프로젝트 추천 주제 3가지 처음부터 거대한 SNS나 배달앱 전체를 잡으면 100% 중도 포기합니다! 엔티티 3~4개, 핵심 API 10~15개 규모가 가장 완벽합니다. 추천 주제 핵심 엔티티 3~4개 연습할 수 있는 중급 핵심 기술 :--- :--- :--- 1. ☕ 스마트 카페 주문 & 포인트 BeanCafe 완성판 ⭐ Member , Menu , CafeOrder , OrderItem CRUD API, @Valid , @ManyToOne LAZY , 포인트 차감 @Transactional 롤백, JOIN FETCH 2. 📚 미니 도서 대여 / 스터디룸 예약 API Member , Room , Reservation 중복 예약 방지 검증 409 Conflict , 날짜/시간 필터 검색, 로그인 인터셉터 3. 📝 나만의 북마크 & TIL 학습 노트 API Member , Post , Tag , Comment 검색/페이징 Pageable , 본인 글만 수정/삭제 인가 403 , MockMvc 테스트 프로젝트 진행 5단계 체크리스트 1. 요구사항 & API 명세표 적기 예: POST /api/orders , GET /api/menus 2. ERD 테이블 3~4개 & @Entity 설계 모든 @ManyToOne 에 LAZY 필수! 3. 공통 틀 먼저 세우기 : GlobalExceptionHandler + ErrorResponse + TraceIdFilter 4. 도메인별 수직 구현 : Repository → Service @Transactional → Controller DTO + @Valid 5. 테스트 작성 : MockMvc API 테스트 + @Transactional 롤백 통합 테스트 통과 확인! --- 2. 백엔드 실무 중급 기술 면접 핵심 Q&A 15선 Q1. PUT 과 PATCH 의 차이는 무엇인가요? 모범 답안 : PUT 은 리소스 전체 교체 보내지 않은 필드는 null /기본값으로 덮어씀 이며 멱등합니다. PATCH 는 리소스의 일부 필드만 부분 수정 할 때 사용합니다. Q2. 401 Unauthorized 와 403 Forbidden 의 차이는? 모범 답안 : 401 은 인증 로그인 자체가 안 되었거나 토큰이 유효하지 않을 때 , 403 은 로그인은 되었지만 해당 기능에 대한 권한 인가 이 없을 때 반환합니다. Q3. DispatcherServlet 의 요청 처리 흐름을 설명해 주세요. 모범 답안 : 모든 HTTP 요청을 가장 먼저 받는 프론트 컨트롤러로서, HandlerMapping 으로 실행할 컨트롤러를 찾고 → HandlerAdapter 를 통해 컨트롤러를 실행한 뒤 → @RestController 인 경우 HttpMessageConverter Jackson 로 객체를 JSON으로 변환해 응답합니다. Q4. 컨트롤러에서 JPA Entity를 직접 반환하지 않고 DTO를 써야 하는 이유는? 모범 답안 : ① 비밀번호 등 민감 필드가 의도치 않게 노출되는 보안 위험, ② DB 스키마 변경이 곧바로 API 스펙 파괴로 이어지는 강한 결합, ③ 연관관계 지연 로딩 LAZY 직렬화 시 무한 루프나 의도치 않은 N+1 쿼리 발생을 막기 위해서입니다. Q5. Filter 와 Interceptor 의 차이점과 각각의 사용처는? 모범 답안 : Filter 는 서블릿 컨테이너 톰캣 영역에서 DispatcherServlet 앞단에 실행되어 전역 인코딩· MDC 로깅·보안 Spring Security 에 적합합니다. Interceptor 는 스프링 MVC 내부에서 컨트롤러 실행 직전/직후에 동작하며, 세밀한 URL 패턴 설정과 @RestControllerAdvice 예외 처리 연계가 쉬워 로그인/권한 체크에 주로 씁니다. Q6. MDC 를 이용한 요청별 로깅에서 finally { MDC.clear ; } 가 필수인 이유는? 모범 답안 : MDC 는 내부적으로 ThreadLocal 을 사용하는데, WAS 톰캣 는 스레드 풀의 스레드를 재사용하기 때문에 요청 종료 시 비워주지 않으면 다음 사용자의 로그에 이전 요청의 traceId 가 섞이는 스레드 오염이 발생합니다. Q7. JPA의 영속성 컨텍스트가 제공하는 핵심 기능 3가지는? 모범 답안 : ① 1차 캐시 동일 트랜잭션 내 같은 ID 재조회 시 DB 쿼리 생략 , ② 쓰기 지연 SQL을 모았다가 커밋 시 일괄 전송 , ③ 변경 감지 Dirty Checking 엔티티 필드 수정만으로 커밋 시 자동 UPDATE SQL 실행 입니다. Q8. JPA @Entity 에 기본 생성자가 반드시 필요한 이유는? 모범 답안 : JPA Hibernate 가 DB 조회 결과를 자바 엔티티 객체로 생성하거나 지연 로딩용 프록시 서브클래스를 만들 때 자바 리플렉션으로 기본 생성자를 호출하기 때문입니다. 외부의 무분별한 생성을 막기 위해 protected 로 선언하는 것이 관례입니다. Q9. @ManyToOne 에서 FetchType.EAGER 대신 LAZY 를 써야 하는 이유는? 모범 답안 : EAGER 즉시 로딩 는 예상치 못한 JOIN SQL을 유발하고 JPQL 실행 시 N+1 문제를 무조건 터뜨립니다. 모든 연관관계를 LAZY 로 설정한 뒤, 연관 데이터가 실제로 함께 필요한 조회 쿼리에서만 JOIN FETCH 로 최적화하는 것이 정석입니다. Q10. JPA의 N+1 문제란 무엇이고 어떻게 해결하나요? 모범 답안 : 목록 조회 쿼리 1번으로 N개의 엔티티를 가져온 뒤, 각 엔티티의 지연 로딩 연관 객체를 접근할 때마다 N번의 추가 SELECT 쿼리가 발생하는 성능 문제입니다. JPQL의 JOIN FETCH 나 @EntityGraph 로 한 번의 조인 쿼리로 함께 조회하여 해결합니다. Q11. @Transactional readOnly = true 를 붙이면 어떤 이점이 있나요? 모범 답안 : JPA가 변경 감지를 위한 스냅샷을 저장하지 않아 메모리와 CPU를 절약하며, 플러시 Flush 가 생략되어 조회 성능이 향상됩니다. 또한 Master/Replica DB 구조에서 읽기 전용 DB로 트래픽을 분산할 수 있습니다. Q12. @Transactional 이 적용되지 않는 대표적인 실수 3가지는? 모범 답안 : ① 같은 클래스 내부에서 this.method 로 직접 호출 Self-Invocation 으로 프록시 우회 , ② private 메서드에 선언 CGLIB 상속 오버라이딩 불가 , ③ Checked Exception 발생 시 기본 롤백 미적용 rollbackFor 미지정 입니다. Q13. @WebMvcTest 와 @SpringBootTest 의 차이는? 모범 답안 : @WebMvcTest 는 컨트롤러, 필터, 예외 핸들러 등 웹 계층 빈만 가볍게 띄워 MockMvc 로 빠르게 API 입출력·검증을 테스트하고 @Service 는 @MockitoBean 대체 , @SpringBootTest 는 애플리케이션 전체 빈을 올려 DB·트랜잭션까지 끝까지 검증하는 통합 테스트입니다. Q14. 세션 기반 인증과 JWT 기반 인증의 장단점을 비교해 주세요. 모범 답안 : 세션 은 서버에서 상태를 관리하므로 즉시 강제 로그아웃이 가능하고 보안 통제가 쉽지만, 서버 확장 시 Redis 같은 외부 세션 저장소가 필요합니다. JWT 는 Stateless하여 멀티 서버 확장에 유리하고 모바일/SPA에 적합하지만, 발급 후 만료 전 취소가 어려워 짧은 Access Token + Refresh Token 전략으로 보완합니다. Q15. 비밀번호를 BCrypt 로 암호화하는 이유는? 모범 답안 : BCrypt 는 복호화가 불가능한 단방향 해시 함수이며, 매번 랜덤한 Salt를 자동으로 섞어 레인보우 테이블 공격을 막고, 의도적으로 연산 비용 Cost 을 높여 "}];
+    const STORAGE_KEY = 'spring_intermediate_lecture_v1';
+    const SHARED_THEME_KEY = 'devstudy_theme';
+
+    let state = {
+      chapter: 'intro',
+      theme: localStorage.getItem(SHARED_THEME_KEY) || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+      fontSize: 16,
+      done: {}
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const sharedTheme = localStorage.getItem(SHARED_THEME_KEY);
+      state = { ...state, ...saved, theme: sharedTheme || saved.theme || state.theme, done: { ...(saved.done || {}) } };
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(SHARED_THEME_KEY, state.theme);
+      } catch (e) {}
+    }
+    function toggleGnbMenu(btn) {
+      const item = btn.closest('[data-dropdown]');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('[data-dropdown].open').forEach(el => el.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-dropdown]')) {
+        document.querySelectorAll('[data-dropdown].open').forEach(el => el.classList.remove('open'));
+      }
+    });
+    let toastTimer;
+    function showSoon(name) {
+      const t = document.getElementById('toast');
+      t.textContent = '⏳ ' + name + '은(는) 준비 중입니다!';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); renderMermaid(); }
+    function applyFont() { document.documentElement.style.setProperty('--font-size', state.fontSize + 'px'); }
+    function changeFont(d) { state.fontSize = Math.max(13, Math.min(22, state.fontSize + d)); applyFont(); saveState(); }
+    function openDrawer() { document.getElementById('sidebar').classList.add('open'); document.getElementById('backdrop').classList.add('open'); }
+    function closeDrawer() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('backdrop').classList.remove('open'); }
+
+    function goChapter(cid, pushHash = true) {
+      const target = document.getElementById('sec-' + cid);
+      if (!target) return;
+      document.querySelectorAll('.chapter').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.toc-item').forEach(el => el.classList.remove('active'));
+      target.classList.add('active');
+      const tocBtn = document.querySelector('[data-toc="' + cid + '"]');
+      if (tocBtn) tocBtn.classList.add('active');
+      document.getElementById('topbarTitle').textContent = target.dataset.short || '스프링 실전 중급';
+      state.chapter = cid;
+      saveState();
+      if (pushHash) history.replaceState(null, '', '#' + cid);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      updateScrollUI();
+      renderMermaidIn(target);
+    }
+
+    function scrollToId(id) { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    function toggleDone(cid) { state.done[cid] = !state.done[cid]; saveState(); renderDoneUI(); }
+
+    function renderDoneUI() {
+      let count = 0;
+      SEARCH_INDEX.forEach(ch => {
+        const isDone = !!state.done[ch.id];
+        if (isDone) count++;
+        const checkEl = document.querySelector('[data-check="' + ch.id + '"]');
+        if (checkEl) checkEl.textContent = isDone ? '✓' : '';
+        const btn = document.querySelector('[data-done-btn="' + ch.id + '"]');
+        if (btn) {
+          btn.classList.toggle('completed', isDone);
+          btn.textContent = isDone ? '✓ 학습 완료됨 (다시 누르면 해제)' : '✓ 이 챕터 학습 완료 표시';
+        }
+      });
+      document.getElementById('progressSummary').textContent = '학습 완료: ' + count + ' / ' + SEARCH_INDEX.length;
+    }
+
+    function copyCode(btn) {
+      const code = btn.closest('.code-block').querySelector('pre code').innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showCopied(btn));
+      } else {
+        const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showCopied(btn);
+      }
+    }
+    function showCopied(btn) { btn.textContent = '복사됨!'; btn.classList.add('copied'); setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('copied'); }, 1400); }
+
+    function runSearch(q) {
+      const box = document.getElementById('searchResults');
+      const query = q.trim().toLowerCase();
+      if (!query) { box.innerHTML = ''; box.classList.remove('has-results'); return; }
+      const hits = SEARCH_INDEX.filter(ch => ch.title.toLowerCase().includes(query) || ch.text.toLowerCase().includes(query));
+      if (!hits.length) { box.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px;">검색 결과가 없습니다.</div>'; box.classList.add('has-results'); return; }
+      box.innerHTML = hits.map(ch => {
+        const idx = ch.text.toLowerCase().indexOf(query);
+        const snippet = idx >= 0 ? '...' + ch.text.slice(Math.max(0, idx - 20), idx + 55) + '...' : ch.title;
+        return '<button type="button" class="search-hit" onclick="goChapter(\'' + ch.id + '\'); closeDrawer();">'
+          + '<strong>' + ch.badge + ' ' + ch.title + '</strong>'
+          + '<small>' + snippet.replace(/</g, '&lt;') + '</small></button>';
+      }).join('');
+      box.classList.add('has-results');
+    }
+
+    function updateScrollUI() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('fabTop').classList.toggle('show', scrollTop > 320);
+    }
+
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a.chapter-link');
+      if (a && a.dataset.chapter) { e.preventDefault(); goChapter(a.dataset.chapter); }
+    });
+    window.addEventListener('scroll', updateScrollUI, { passive: true });
+
+    function initMermaid() {
+      if (typeof mermaid === 'undefined') return;
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: state.theme === 'dark' ? 'dark' : 'default',
+        securityLevel: 'loose',
+        flowchart: { useMaxWidth: false, htmlLabels: true },
+        sequence: { useMaxWidth: false }
+      });
+    }
+    async function renderMermaidIn(container) {
+      if (typeof mermaid === 'undefined') return;
+      initMermaid();
+      const nodes = container.querySelectorAll('.mermaid');
+      for (const node of nodes) {
+        const src = node.getAttribute('data-source');
+        if (!src) continue;
+        node.removeAttribute('data-processed');
+        node.textContent = src;
+      }
+      try { await mermaid.run({ nodes }); } catch (e) {}
+    }
+    function renderMermaid() {
+      const active = document.querySelector('.chapter.active');
+      if (active) renderMermaidIn(active);
+    }
+
+    applyTheme(); applyFont(); renderDoneUI();
+    const hashId = location.hash.replace('#', '');
+    if (hashId && document.getElementById('sec-' + hashId)) goChapter(hashId, false);
+    else goChapter(state.chapter, false);
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer onload="renderMermaid()"></script>
+</body>
+</html>
