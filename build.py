@@ -702,9 +702,9 @@ def build():
               <div>기본편<span class="gnb-subdesc">클래스 · 메모리 · OOP · 다형성</span></div>
               <span class="gnb-pill live">이동</span>
             </a>
-            <a class="gnb-sublink disabled" href="#soon" onclick="showSoon('Java 중급편'); return false;">
+            <a class="gnb-sublink" href="https://juim21.github.io/java-intermediate-lecture/">
               <div>중급편<span class="gnb-subdesc">컬렉션 · 예외 · 제네릭 · 람다</span></div>
-              <span class="gnb-pill">준비 중</span>
+              <span class="gnb-pill live">이동</span>
             </a>
             <a class="gnb-sublink disabled" href="#soon" onclick="showSoon('Java 고급편'); return false;">
               <div>고급편<span class="gnb-subdesc">멀티스레드 · 동시성 · I/O</span></div>
